@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# Local research data generated from a game dump.
+web-dev/data/
+web-research/extracted/
+web-research/analysis/
+web-research/.venv/
+*.dylib

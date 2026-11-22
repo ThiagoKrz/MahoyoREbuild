@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+# The game's own files (pictures, music, voices, movies, scripts, tables) are not in the repository: the site serves them, and
+# web-dev/tools/fetch_assets.py brings them here from it (web-dev/assets-manifest.txt lists them).
+assets/
