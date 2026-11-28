@@ -24,20 +24,29 @@ export const CONFIG = ["mahoyo.settings", "tsuki.volumes"];
 export const LOCAL = ["mahoyo.keys", "tsuki.voiceSamples", "tsuki.lang", "tsuki.english", "mahoyo.home.tab", "mahoyo.touch.hint", "mahoyo.imported"];
 export const SLOTS = 36;                            // nine pages of four (mahoyo/ui.js PAGES, PER_PAGE)
 export const NOTE = "mahoyo.home.loaded";           // (session storage: the line SAVE DATA shows after the page loads again)
-const OWN_LABEL = "mahoyo.imported";                    // localStorage: what is loaded (its label), while the browser's own state is aside
+const OWN_LABEL = "mahoyo.imported";                 // localStorage: what is loaded before restoring the browser's own state
 const OWN = "own";                                  // store.js: the browser's own state, put aside
 const isSave = (k) => /^slot\.\d+$/.test(k) || k === "autosaves" || k === "quicksave";
 
-let replaced = false;
-// True once an import or a removal has been written: the page is about to load again, and what it still holds in memory (the read marks, the
-// globals, an automatic save) must not be written over it (main.js pagehide and appSuspend).
-export const savesReplaced = () => replaced;
+const LOCAL_KEYS = [...PROGRESS, ...CONFIG];
+const isMap = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+const VERSION = 1;
+let replaced = false, writing = false, pending = Promise.resolve();
+// Until the page reloads, its in-memory state must not be saved over a replacement.
+export const savesReplaced = () => replaced || writing;
+
+function withSaveData(action) {
+  const locks = globalThis.navigator?.locks;
+  const result = pending.then(() => locks ? locks.request("mahoyo.save-data", action) : action());
+  pending = result.catch(() => {});
+  return result;
+}
 
 // ---- the browser's state ---------------------------------------------------------------------------------------
 // { local: { key: stored string or null }, saves: { key: value } }
 export async function snapshot(storage = globalThis.localStorage) {
   const local = {};
-  for (const k of [...PROGRESS, ...CONFIG]) { try { local[k] = storage.getItem(k); } catch { local[k] = null; } }
+  for (const k of LOCAL_KEYS) local[k] = storage.getItem(k);
   const saves = {};
   for (const k of (await store.keys()).filter(isSave)) saves[k] = await store.get(k);
   return { local, saves };
@@ -57,16 +66,19 @@ export function readCount(b64) {
 }
 
 export function importedLabel(storage = globalThis.localStorage) {
-  try { return JSON.parse(storage.getItem(OWN_LABEL) ?? "null"); } catch { return null; }
+  try {
+    const label = JSON.parse(storage.getItem(OWN_LABEL) ?? "null");
+    return typeof label === "string" ? label : null;
+  } catch { return null; }
 }
 export const hasImported = (storage = globalThis.localStorage) => importedLabel(storage) !== null;
 
 // ---- the port's own file ---------------------------------------------------------------------------------------
 // The file of what the browser holds now, as UTF-8 bytes, or null when the game has not been played here.
 export async function exportSaves(storage = globalThis.localStorage) {
-  const snap = await snapshot(storage);
+  const snap = await withSaveData(() => snapshot(storage));
   if (!hasProgress(snap)) return null;
-  const file = { format: FORMAT, version: 1, made: new Date().toISOString(), local: snap.local, saves: snap.saves };
+  const file = { format: FORMAT, version: VERSION, made: new Date().toISOString(), local: snap.local, saves: snap.saves };
   return new TextEncoder().encode(JSON.stringify(file));
 }
 
@@ -80,16 +92,49 @@ export function readFiles(files, tables) {
   if (sud.length) return readSud(sud, tables);
   throw Error("That is not a save file this page can read.");
 }
-const looksJson = (b) => { for (const c of b.subarray(0, 16)) { if (c === 0x7b) return true; if (c > 0x20) return false; } return false; };
+const looksJson = (bytes) => {
+  const start = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+  for (let i = start; i < bytes.length; i++) {
+    const c = bytes[i];
+    if (c !== 0x09 && c !== 0x0a && c !== 0x0d && c !== 0x20) return c === 0x7b;
+  }
+  return false;
+};
+
+// The VM restores this string as HTML. Allow the tags and inert attributes emitted by the textbox.
+const TEXT_TAG = /<\/(?:span|i|sup|ruby|rt)>|<(?:span|i|sup|ruby|rt)(?: (?:class|data-(?:line|k|t|n|at|len|dash-for))="[\w -]*"| style="(?:(?:opacity|width|left|top|background-position|--dash-join|--dash-end|--n): [-.\d a-z%]+; ?)*")*>/g;
+const safeText = (html) => html == null || (typeof html === "string" && !html.replace(TEXT_TAG, "").includes("<"));
+const natural = (n) => Number.isSafeInteger(n) && n >= 0;
+const optionalList = (v) => v == null || Array.isArray(v);
+
+function validRecord(rec) {
+  if (!isMap(rec) || !natural(rec.script) || !safeText(rec.html)) return false;
+  if (rec.thumb != null && rec.thumb !== "" &&
+      !(typeof rec.thumb === "string" && /^data:image\/(?:jpeg|png|webp);base64,[a-z\d+/]+=*$/i.test(rec.thumb))) return false;
+  if (rec.jump === true) return natural(rec.until);
+  return natural(rec.pc) && Array.isArray(rec.layers) && rec.layers.every(isMap) &&
+    [rec.pending, rec.ghosts, rec.removed, rec.page, rec.choices].every(optionalList);
+}
 
 export function readPortFile(bytes) {
+  const damaged = () => Error("That save file is damaged; nothing was changed.");
   let f;
-  try { f = JSON.parse(new TextDecoder().decode(bytes)); } catch { throw Error("That save file is damaged; nothing was changed."); }
-  if (!f || f.format !== FORMAT || typeof f.local !== "object" || typeof f.saves !== "object") throw Error("That is not a save file this page can read.");
+  try { f = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)); } catch { throw damaged(); }
+  if (!isMap(f) || f.format !== FORMAT) throw Error("That is not a save file this page can read.");
+  if (f.version !== VERSION) throw Error("This version of the save file is not supported.");
+  if (!isMap(f.local) || !isMap(f.saves)) throw damaged();
   const local = {};
-  for (const k of [...PROGRESS, ...CONFIG]) local[k] = typeof f.local[k] === "string" ? f.local[k] : null;
+  for (const k of LOCAL_KEYS) {
+    const v = f.local[k] ?? null;
+    if (v !== null && typeof v !== "string") throw damaged();
+    local[k] = v;
+  }
   const saves = {};
-  for (const [k, v] of Object.entries(f.saves)) if (isSave(k) && v) saves[k] = v;
+  for (const [k, v] of Object.entries(f.saves)) {
+    if (!isSave(k) || v === null) continue;
+    if (k === "autosaves" ? !Array.isArray(v) || !v.every(validRecord) : !validRecord(v)) throw damaged();
+    saves[k] = v;
+  }
   return { kind: "port", label: FILE_NAME, local, saves };
 }
 
@@ -172,43 +217,70 @@ export function readSud(files, tables) {
 //   keepProgress: the progress and config stay as they are (the original game's records bring bookmarks alone)
 //   keepSettings: the config stays (the 100% save: somebody else's game, not their config)
 //   keepSaves:    the saves made here stay, and the read ones fill only the empty places (the 100% save)
-export async function importSaves(got, storage = globalThis.localStorage, { keepProgress = false, keepSettings = false, keepSaves = false } = {}) {
-  const now = await snapshot(storage);
-  if (!hasImported(storage)) await store.set(OWN, now);
+export function importSaves(got, storage = globalThis.localStorage, { keepProgress = false, keepSettings = false, keepSaves = false } = {}) {
+  return withSaveData(async () => {
+    writing = true;
+    try {
+      if (typeof got?.label !== "string" || !got.label) throw Error("This save has no label.");
+      const now = await snapshot(storage), label = storage.getItem(OWN_LABEL);
+      const first = !(await store.get(OWN));
+      if (first && importedLabel(storage) !== null) throw Error("The original saves could not be found.");
+      if (first) await store.set(OWN, now);
+
+      const local = { [OWN_LABEL]: JSON.stringify(got.label) };
+      if (!keepProgress && got.local) {
+        const keys = keepSettings ? PROGRESS : LOCAL_KEYS;
+        for (const k of keys) if (Object.hasOwn(got.local, k)) local[k] = got.local[k] ?? null;
+      }
+      const put = Object.entries(got.saves || {}).filter(([k]) => {
+        if (!isSave(k)) return false;
+        return !keepSaves || (k === "autosaves" ? !now.saves[k]?.length : !now.saves[k]);
+      });
+      const remove = keepSaves ? [] : Object.keys(now.saves);
+      await writeState(storage, { ...now.local, [OWN_LABEL]: label }, local, put, remove, first);
+      replaced = true;
+    } finally { writing = false; }
+  });
+}
+
+function writeLocal(storage, current, next) {
+  const changed = Object.entries(next).filter(([key, value]) => value !== current[key]);
+  for (const [key, value] of changed) if (value === null) storage.removeItem(key);
+  for (const [key, value] of changed) if (value !== null) storage.setItem(key, value);
+}
+
+async function writeState(storage, previous, next, put, remove, first = false) {
   try {
-    const put = (k, v) => { if (v === null || v === undefined) storage.removeItem(k); else storage.setItem(k, v); };
-    if (!keepProgress && got.local) for (const k of PROGRESS) if (k in got.local) put(k, got.local[k]);
-    if (!keepProgress && !keepSettings && got.local) for (const k of CONFIG) if (k in got.local) put(k, got.local[k]);
-    if (!keepSaves) for (const k of Object.keys(now.saves)) await store.del(k);
-    for (const [k, v] of Object.entries(got.saves || {})) {
-      if (keepSaves && k === "autosaves") { if (!(now.saves.autosaves || []).length) await store.set(k, v); continue; }
-      if (keepSaves && now.saves[k]) continue;
-      await store.set(k, v);
+    writeLocal(storage, previous, next);
+    await store.update(put, remove);
+  } catch (cause) {
+    try {
+      writeLocal(storage, next, Object.fromEntries(Object.keys(next).map((key) => [key, previous[key]])));
+      if (first && !(cause instanceof AggregateError)) await store.del(OWN);
+    } catch (rollback) {
+      throw Error("The browser could not restore the previous data after a failed write.", { cause: new AggregateError([cause, rollback]) });
     }
-    storage.setItem(OWN_LABEL, JSON.stringify(got.label));
-  } catch (e) {
-    await putBack(now, storage).catch(() => {});
-    throw Error("This browser would not store the file; nothing was changed.", { cause: e });
+    if (cause instanceof AggregateError) throw Error(cause.message, { cause });
+    throw Error("This browser would not store the file; nothing was changed.", { cause });
   }
-  replaced = true;
 }
 
-async function putBack(own, storage) {
-  for (const k of [...PROGRESS, ...CONFIG]) { const v = own.local?.[k]; if (typeof v === "string") storage.setItem(k, v); else storage.removeItem(k); }
-  for (const k of (await store.keys()).filter(isSave)) await store.del(k);
-  for (const [k, v] of Object.entries(own.saves || {})) await store.set(k, v);
-}
-
-// REMOVE DATA: the browser's own state back as it was before the first import, and what was imported (with whatever was saved since) gone. False
-// when nothing imported is loaded.
-export async function removeImported(storage = globalThis.localStorage) {
-  if (!hasImported(storage)) return false;
-  const own = await store.get(OWN);
-  if (own) await putBack(own, storage);
-  await store.del(OWN);
-  storage.removeItem(OWN_LABEL);
-  replaced = true;
-  return true;
+// REMOVE DATA restores the browser's own backup and deletes what was saved during the import.
+export function removeImported(storage = globalThis.localStorage) {
+  return withSaveData(async () => {
+    writing = true;
+    try {
+      const own = await store.get(OWN);
+      if (!own && !hasImported(storage)) return false;
+      if (!own) throw Error("The original saves could not be found.");
+      const now = await snapshot(storage);
+      const local = { ...Object.fromEntries(LOCAL_KEYS.map((key) => [key, own.local?.[key] ?? null])), [OWN_LABEL]: null };
+      await writeState(storage, { ...now.local, [OWN_LABEL]: storage.getItem(OWN_LABEL) }, local,
+        Object.entries(own.saves), [...Object.keys(now.saves), OWN]);
+      replaced = true;
+      return true;
+    } finally { writing = false; }
+  });
 }
 
 // The 100% save (save100.json, steamsave.py): every line read, every global flag the scripts raise, and the bookmarks of a finished game in the
@@ -228,7 +300,7 @@ export async function fullSave({ lines, blocks }, data = null) {
 // ---- what the browser holds now, for SAVE DATA's page -----------------------------------------------------------
 // { facts: [[figure, what]], file: the line saying what is loaded, or null }, or null when nothing has been played here. lines: the game's line count.
 export async function loadedData(lines = 0, storage = globalThis.localStorage) {
-  const snap = await snapshot(storage), label = importedLabel(storage);
+  const [snap, label] = await withSaveData(async () => [await snapshot(storage), importedLabel(storage)]);
   if (!hasProgress(snap) && label === null) return null;
   const s = snap.saves, read = readCount(snap.local["tsuki.read"]);
   const marks = Object.keys(s).filter((k) => k.startsWith("slot.") && s[k]).length, autos = (s.autosaves || []).length;

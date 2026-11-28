@@ -14,6 +14,7 @@ import { LANG, ORIG, langReady } from "../lang.js";
 import { HOST } from "../apphost.js";
 import { Preloader, movieUrl } from "../preload.js";
 import { store } from "./store.js";
+import { savesReplaced } from "./savedata.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -194,9 +195,13 @@ document.addEventListener("visibilitychange", () => {
   if (!audio.ctx) return;
   if (document.hidden) audio.ctx.suspend(); else audio.ctx.resume();
 });
-addEventListener("pagehide", () => { autosave(); vm.saveRead(); if (audio.ctx) audio.ctx.close(); });
+addEventListener("pagehide", () => { globalThis.appSuspend(); if (audio.ctx) audio.ctx.close(); });
 // The Android app calls this when it goes to the background, the desktop app when its window closes: the automatic save.
-globalThis.appSuspend = () => { autosave(); vm.saveRead(); };
+globalThis.appSuspend = () => {
+  if (savesReplaced()) return;
+  autosave();
+  vm.saveRead();
+};
 // Android's Back: what the right button does (mahoyo/ui.js back, or the system menu over the story).
 globalThis.appBack = () => {
   if (ui.open) { ui.back(); return; }
@@ -339,8 +344,9 @@ function makeSave({ quick = false } = {}) {
 const AUTO_SLOTS = 20;
 async function autosave() {
   const p = vm.savePoint;
-  if (!p || !(vm.running || vm.restoring)) return false;
+  if (savesReplaced() || !p || !(vm.running || vm.restoring)) return false;
   const list = (await store.get("autosaves")) || [];
+  if (savesReplaced()) return false;
   if (list[0] && list[0].script === p.script && list[0].pc === p.pc) return false;
   const s = { ...p, html: compactHtml(p.html), auto: true, vars: markSaved(p.vars), when: Date.now(), lang: LANG };
   s.thumb = thumbnail();
