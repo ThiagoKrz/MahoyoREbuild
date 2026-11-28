@@ -32,6 +32,7 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
   (criada da `mahoyo`, commit base `5ed01ae`). `web/assets` ligado à pasta principal por junção.
 
 ### Passo 1 — separar os testes do Tsukihime (FEITO)
+
 - Commit `418d33b`: `.gitattributes` com `* text=auto eol=lf`. Com `core.autocrlf=true` (Windows) os arquivos saíam com
   CRLF e ~27 testes que leem o código-fonte com regex falhavam por isso (não por causa do Mahoyo).
   Um checkout novo já aplica essa configuração.
@@ -45,14 +46,22 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
     tabelas do exe do Tsukihime) ou do que o Mahoyo mudou de propósito (escala 1, pivôs, PT/EN/JA).
 
 ### Passo 2 — testes próprios do Mahoyo (FEITO)
+
 - A suíte cobre saltos e escolhas da VM, composição de sprites por tabela de expressões, imagens empilhadas, idiomas e armazenamento de saves. A verificação estática cruza também as instruções dos 250 scripts com as tabelas e os arquivos locais de imagem e áudio.
+- `node --test web-dev/tests/*.test.mjs web-dev/tests/mahoyo/*.test.mjs` → 168 passaram, 13 pulados e nenhuma falha.
+
 ### Passo 3 — smoketest do runtime (FEITO)
+
 - `python web-dev/tools/dev_server.py 8707` e `http://127.0.0.1:8707/smoketest.html?lang=en`. O teste usa a VM do Mahoyo, avança pela primeira opção de cada escolha e termina cada passagem no fim do script ou no primeiro salto para fora dele.
-- Edge headless: 250 scripts, 301.156 instruções e 25 escolhas, sem opcode desconhecido, aviso, loop ou exceção. Uma requisição local de script falhou antes da resposta HTTP e passou na repetição automática. As repetições ficam no relatório. O teste estático de arquivos da etapa anterior confere as referências de imagem e áudio, inclusive nas alternativas que o smoketest não percorre.
+- Edge headless em EN e PT: 250 scripts, 301.156 instruções e 25 escolhas em cada rodada, sem opcode desconhecido, aviso, loop ou exceção. Em cada rodada, uma requisição local de script falhou antes da resposta HTTP e passou na repetição automática. As repetições ficam no relatório. O teste estático de arquivos da etapa anterior confere as referências de imagem e áudio, inclusive nas alternativas que o smoketest não percorre.
+
 ### Passo 4 — empacotador de áudio (VALIDADO COM FIXTURE)
+
 - A verificação passou com três pacotes e quatro arquivos sintéticos. Confirmados a ordem de primeiro uso, o índice, a leitura dos tamanhos e a detecção e correção de um pacote corrompido do mesmo tamanho.
 - O scan em modo leitura de `python -X utf8 web-dev/tools/build_packs.py --check` calculou 9.940 arquivos em 132 pacotes. O diretório compartilhado ainda não tem o índice nem os pacotes.
+
 ### Passo 5 — documentação e diagnóstico de limpeza (FEITO)
+
 - O README agora traz os comandos da suíte e do smoketest e credita loicfrance. O repositório de origem não apresenta licença declarada. [mahoyo_tools](https://github.com/loicfrance/mahoyo_tools)
 - A suíte Python usa arquivos sintéticos em diretório temporário. `python -B web-dev/tests/mahoyo/test_build_packs.py`.
 - Identificados na junção `movie/opening.mp4.tmp.mp4` (1.572.912 bytes), `gallery.json` (9 bytes) e `flowchart.json` (13 bytes). Os dois JSON ainda são carregados por `VM.init()` e emitidos por `build.py`. O runtime legado do Tsukihime fica disponível às demais frentes.
