@@ -32,6 +32,10 @@ As três telas abrem do título, navegam por mouse, teclado e controle, mostram 
 conteúdo, e há teste em `web-dev/tests/mahoyo/` para a regra de liberação.
 
 ## Estado
-- Ainda não iniciada.
+- **Worktree:** `D:/Tradução/MahoyoREbuild/.claude/worktrees/agent-aabc88c7f25a8db6f` · **branch** `frente/02-extras` (a partir de `mahoyo` 5ed01ae) · iniciada em 2026-11-28.
+- `web/assets` ligado por junção à pasta principal.
+- Este arquivo é atualizado na cópia do worktree (o ambiente do agente não deixa escrever na pasta principal); vai junto
+  com os commits da branch.
+- Passo atual: lendo a arte (`extra_menu`, `archive_*`, `cg_*`, `mu_*`) e o `archive.chs` para montar o plano.
 
 ## Conferir no original
