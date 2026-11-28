@@ -16,7 +16,7 @@
 //   confirm      {}                              the page has come up: the update it runs is kept
 // and the desktop app alone (its info then has text: { port, clipboard }, the WebSocket's port and the clipboard's mode; null when it has neither):
 //   text         { line }                        a line the story shows, for text-extraction tools on the computer (desktop/textfeed.js)
-export const APP_HOSTS = { "appassets.androidplatform.net": "android", "tsukihime.desktop": "desktop" };
+export const APP_HOSTS = { "appassets.androidplatform.net": "android", "mahoyo.desktop": "desktop" };
 export const appKind = (host = globalThis.location?.hostname || "") => APP_HOSTS[host] || null;
 export const APP = appKind();
 // The app this page was written for: a number the Android and the desktop app each carry (SHELL in MainActivity.java and desktop/main.js), raised

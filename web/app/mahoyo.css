@@ -1,0 +1,105 @@
+/* mahoyo.css - WITCH ON THE HOLY NIGHT over the port's style.css: the story's text in Mahoyo's dark band (the text window art,
+   txtwindow00_en, drawn by the renderer: textbox.js), its marks, and the screens of mahoyo/ui.js. */
+:root { --story-font: "Gelasio Bundled", Georgia, "Times New Roman", serif; --story-size: 39px; --m-gold: #d8c08a; --m-line: rgba(216, 192, 138, .55); }
+
+/* The page of text: Mahoyo sets a whole page in the band, a line under the other, up to about sixteen rows. */
+#text, .logpage { left: 250px; top: 92px; width: 1420px; line-height: 58px; letter-spacing: .2px;
+  text-shadow: 0 0 3px #000, 0 0 7px rgba(0, 0, 0, .9), 0 2px 4px rgba(0, 0, 0, .9), 0 0 16px rgba(0, 0, 0, .6); }
+html.ja :is(#text, .logpage) { left: 300px; top: 92px; width: 1320px; font-size: 40px; line-height: 60px; white-space: pre-wrap; line-break: strict; letter-spacing: 1px; }
+html.ja :is(#text, .logpage) rt { font-size: .45em; }
+
+/* the waiting marks: Mahoyo's own (DISP: lineBreak, pageBreak) */
+/* (mahoyo/ui.js marks animates lineBreak_a / pageBreak_a frame by frame) */
+#click-mark, #click-mark.page { width: 45px; height: 62px; background: none no-repeat; animation: none; opacity: 1; margin-top: -8px; }
+
+/* skip and auto: small marks at the top right */
+#mode-skip, #mode-auto { left: auto; right: 28px; top: 22px; width: auto; height: auto; background: none; font: 600 22px/1 "Gelasio Bundled", serif; letter-spacing: 3px; color: var(--m-gold);
+  text-shadow: 0 0 6px #000, 0 0 2px #000; animation: none; }
+#mode-auto { top: 22px; right: 100px; }
+#mode-back, #popup, #note { display: none !important; }
+#toast { font: 24px "Gelasio Bundled", serif; background: rgba(10, 8, 14, .85); border: 1px solid var(--m-line); z-index: 60; }
+.idle { cursor: none; }
+/* the story's text goes while a screen of the interface is open over it */
+.in-ui #text, .in-ui #click-mark, .in-ui #mode-skip, .in-ui #mode-auto { visibility: hidden; }
+
+/* ---- screens (mahoyo/ui.js): the game's own pictures, placed in 1920 x 1080 ---------------------------------------- */
+#ui { display: block; z-index: 30; pointer-events: none; font-family: "Gelasio Bundled", Georgia, serif; color: #e8f4f6; }
+html.ja #ui, html.ja #sysui { font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; }
+.m-screen { position: absolute; inset: 0; pointer-events: auto; overflow: hidden; }
+.m-sp, .m-pic { position: absolute; background-repeat: no-repeat; }
+.m-full { left: 0; top: 0; width: 1920px !important; height: 1080px !important; background-size: 1920px 1080px; }
+.m-btn { cursor: pointer; outline: none; }
+.m-fade { opacity: 0; transition: opacity .45s linear; }
+.m-fatal { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font: 36px/1.6 serif; color: #fff; background: #000; }
+
+/* the languages (the game's own list, mode1's look) and the first click */
+.m-lang { background: #000; }
+.m-lang-over { background: rgba(0, 0, 0, .82); }
+.m-lang-list { position: absolute; left: 0; right: 0; top: 330px; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.m-lang-item { font: 400 52px/1.2 "Gelasio Bundled", "Yu Mincho", serif; letter-spacing: 8px; color: #8d989c; background: none; border: 0; outline: none; cursor: pointer; padding: 6px 40px; }
+.m-lang-item:focus, .m-lang-item:hover { color: #fff; text-shadow: 0 0 12px rgba(120, 220, 240, .9); }
+.m-lang-extra { margin-top: 40px; font-size: 40px; letter-spacing: 4px; }
+.m-lang-item.on::after { content: ""; display: block; height: 1px; margin-top: 4px; background: linear-gradient(90deg, transparent, #79d3e8, transparent); }
+.m-start-logo { background-size: contain; }
+.m-press { position: absolute; left: 0; right: 0; top: 760px; font: 400 34px "Gelasio Bundled", serif; letter-spacing: 4px; color: #cfe7ec; background: none; border: 0; outline: none; animation: m-blink 2.4s ease-in-out infinite; }
+@keyframes m-blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+
+/* the title */
+.m-title-bg { animation: m-fadein 1.4s ease-out; }
+.m-title-logo { animation: m-fadein 2.2s ease-out; }
+.m-title-cursor { display: none; pointer-events: none; }
+@keyframes m-fadein { from { opacity: 0; } to { opacity: 1; } }
+
+/* the system menu */
+.m-system { background: rgba(0, 0, 0, .25); }
+
+/* bookmarks */
+.m-slots { position: absolute; inset: 0; pointer-events: none; }
+.m-slots .m-btn { pointer-events: auto; }
+.m-pages { position: absolute; left: 0; top: 1006px; width: 1920px; height: 60px; }
+.m-slot-thumb { position: absolute; left: 4px; top: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: cover; }
+.m-slot-info { position: absolute; left: 350px; top: 40px; right: 70px; bottom: 30px; color: #e8f4f6; text-shadow: 0 0 6px #000; }
+.m-slot-n { font-size: 34px; letter-spacing: 2px; color: #9fe6f2; }
+.m-slot-date { font-size: 24px; color: #a9c3c8; margin-left: 30px; letter-spacing: 1px; }
+.m-slot-note { margin-top: 18px; font: 28px/40px var(--story-font); max-height: 80px; overflow: hidden; }
+.m-slot-note.m-empty { color: #6f8f96; letter-spacing: 6px; }
+.m-slot-del { position: absolute; right: 50px; top: 30px; font-size: 26px; color: #7fb3bd; padding: 4px 10px; }
+.m-slot-del:hover { color: #fff; }
+
+/* config */
+.m-slider { cursor: pointer; outline: none; }
+.m-knob { top: -18px; pointer-events: none; }
+.m-langbtn { position: absolute; width: 216px; height: 64px; font: 30px "Gelasio Bundled", "Yu Mincho", serif; color: #cfe7ec; background: rgba(4, 14, 18, .8);
+  border: 2px solid rgba(160, 230, 240, .45); border-radius: 8px; cursor: pointer; outline: none; }
+.m-langbtn.on { background: linear-gradient(#1a7f8f, #0e4f5c); color: #fff; border-color: #9ff0ff; }
+.m-langbtn:focus, .m-langbtn:hover { box-shadow: 0 0 12px rgba(120, 230, 250, .8); }
+.m-face:focus, .m-face:hover { filter: brightness(1.25) drop-shadow(0 0 8px rgba(120, 230, 250, .8)); }
+
+/* backlog */
+.m-log-list { position: absolute; width: 1760px; height: 860px; overflow-y: auto; scrollbar-color: #2e8c9c transparent; scrollbar-width: thin; }
+.m-log-row { position: relative; width: 1700px; height: 220px; margin-bottom: -14px; }
+.m-log-frame { left: 0; top: 0; }
+.m-log-text { position: absolute; left: 260px; top: 46px; right: 70px; bottom: 40px; overflow: hidden; font: 32px/46px var(--story-font); white-space: pre-wrap; color: #f2f7f8; text-shadow: 0 0 6px #000; }
+html.ja .m-log-text { font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif; }
+.m-log-text .ch { opacity: 1 !important; }
+.m-log-face { left: 64px; top: 36px; transform: scale(.98); cursor: pointer; }
+.m-log-face:hover { filter: brightness(1.2) drop-shadow(0 0 8px rgba(120, 230, 250, .9)); }
+
+/* questions */
+.m-dialog { background: rgba(0, 0, 0, .5); z-index: 5; }
+.m-dialog-q { position: absolute; left: 60px; right: 60px; top: 70px; height: 140px; display: flex; align-items: center; justify-content: center; text-align: center;
+  font: 34px/48px "Gelasio Bundled", "Yu Mincho", serif; color: #eef8fa; text-shadow: 0 0 8px #000; }
+.m-dialog-thumb { position: absolute; width: 384px; height: 216px; object-fit: cover; border: 2px solid rgba(160, 230, 240, .6); box-shadow: 0 0 20px #000; }
+
+/* choices */
+.m-choices { position: absolute; inset: 0; pointer-events: auto; background: rgba(0, 0, 0, .3); }
+.m-choice-text { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font: 36px var(--story-font); color: #f2f7f8; text-shadow: 0 0 6px #000; }
+
+/* the mode panel and the notices */
+.m-quick { position: absolute; left: 0; top: 0; width: 1920px; height: 104px; pointer-events: auto; transform: translateY(-110px); transition: transform .2s ease-out; }
+.m-quick.on { transform: none; }
+.m-popup { left: 0; top: 80px; pointer-events: none; animation: m-popin .35s ease-out; transition: opacity .45s, transform .45s; }
+.m-popup.out { opacity: 0; transform: translateX(-60px); }
+@keyframes m-popin { from { opacity: 0; transform: translateX(-80px); } to { opacity: 1; transform: none; } }
+.m-notice { position: absolute; right: 40px; bottom: 36px; font: 26px "Gelasio Bundled", serif; color: #e8f4f6; background: rgba(4, 16, 22, .85); padding: 10px 22px; border: 1px solid rgba(120, 220, 240, .5); }
+.m-flip { transform: scaleX(-1); }

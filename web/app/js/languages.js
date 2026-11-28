@@ -29,25 +29,13 @@
 //             it, and where its folder is not, the site plays English (lang.js langReady)
 //   coming    listed on LANGUAGE with no plate (on its way): not a language that can be chosen
 export const LANGUAGE_TABLE = /* languages: */ [
-  { "code": "en", "plate": "ENGLISH", "name": "English", "row": "The Tsukihimates fan translation, or Aniplex's official one.",
-    "start": "The game starts in English: the Tsukihimates translation.", "layers": [], "scripts": "en", "html": "en", "device": true },
+  { "code": "pt", "plate": "PORTUGUÊS", "name": "Portuguese", "row": "A tradução brasileira do Fate Café, com as imagens em português.",
+    "start": "O jogo começa em PORTUGUÊS, a tradução do Fate Café.", "layers": ["pt"], "scripts": "en", "html": "pt-BR", "device": true },
+  { "code": "en", "plate": "ENGLISH", "name": "English", "row": "The official English text of the PC release.",
+    "start": "The game starts in English, the official translation.", "layers": [], "scripts": "en", "html": "en", "device": true },
   { "code": "ja", "plate": "日本語", "name": "Japanese", "row": "The original game's text.",
-    "start": "The game starts in 日本語, the original game's text.", "layers": ["ja"], "scripts": "ja", "html": "ja", "original": true, "device": true,
-    "download": true, "packs": true },
-  { "code": "zh", "plate": "中文", "name": "Chinese", "row": "The Chinese fan translation.",
-    "start": "The game starts in 中文, the Chinese fan translation.", "layers": ["ja", "zh"], "scripts": "zh", "html": "zh-Hans", "original": true,
-    "device": true, "download": true, "packs": true },
-  { "code": "pt", "plate": "PORTUGUÊS", "name": "Portuguese",
-    "row": "HanabiWorks' Brazilian Portuguese fan translation, finished up to Ciel's day 5: the rest is in English.",
-    "start": "The game starts in PORTUGUÊS, HanabiWorks' Brazilian Portuguese fan translation.", "layers": ["pt"], "scripts": "en", "html": "pt-BR",
-    "device": true, "download": true },
-  { "code": "ru", "plate": "РУССКИЙ", "name": "Russian",
-    "row": "Living FLCL's Russian fan translation, finished for Arcueid's route and for Ciel's up to the day 14 branch: the rest is in English.",
-    "start": "The game starts in РУССКИЙ, Living FLCL's Russian fan translation.", "layers": ["ru"], "scripts": "ru", "html": "ru",
-    "device": true, "download": true, "packs": true },
-  { "code": "es", "plate": "ESPAÑOL", "row": "Taikutsu Translations' Spanish fan translation is in the works, expected in early 2027.", "coming": true }
+    "start": "The game starts in 日本語, the original game's text.", "layers": ["ja"], "scripts": "en", "html": "ja", "original": true, "device": true }
 ] /* :languages */;
-// (ESPAÑOL: the user, 2026-11-17, "mention Spanish ... expected to release by early 2027"; no link on LANGUAGE: "too big link")
 
 // What follows works on any table (the tests give it others): the languages that can be chosen, and what each list is made of.
 export const playable = (table = LANGUAGE_TABLE) => table.filter((r) => !r.coming);

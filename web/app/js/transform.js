@@ -20,12 +20,14 @@
 export const SX = 4, SY = 1080 / 272;      // screen pixels per script unit
 const IX = 0.5, IY = 2 / 3;                // engine units per script unit
 const PX = SX / IX, PY = SY / IY;          // screen pixels per engine unit
-const F = 1.5;                             // screen pixels per stored image pixel at zoom 1
+const F = 1;                               // screen pixels per stored image pixel at zoom 1 (Mahoyo's pictures are stored at screen size; Tsukihime's 1.5)
 
 // The smaller stored sizes of a sprite: L, M and S are 1/2, 1/4 and 1/8 of the A image.
 // (the engine reads the class from the picture's table record, +0x46: 1, 2, 3 for 0.5, 0.25, 0.125; all but one of the
 // 14,713 records agree with the name's size letter, including prefixes with digits such as Z20_L_ and Y00_M_ (N2-7))
 export function sizeClass(name) {
+  return 1;   // Mahoyo: its pictures' names carry no size class (AOK_L_, SOU_M_ are poses, stored at their own size)
+  // eslint-disable-next-line no-unreachable
   const n = (name || "").toUpperCase();
   if (n === "IMG5028") return 0.25;   // the one record whose class is not in its name
   const m = /^[A-Z0-9]+_([LMS])_/.exec(n);
@@ -256,6 +258,15 @@ export function place(layers, states, info, all = new Map(layers.map((l) => [l.i
     // pivot from the image table (the centre for most backgrounds).
     const [iw, ih] = imageSize(infoOf(l)), [px, py] = pivotOf(l, infoOf(l), baseOf(l));
     const pivot = [(px - iw / 2) * SX, (py - ih / 2) * SY];
+    // Mahoyo: the position is where the picture's table pivot (its own, the centre of its table rectangle) is when it is not zoomed or turned,
+    // and a pivot set by STPV or a track only the point they go about: with that pivot drawn at the position (Tsukihime's way) a third of the
+    // zoomed backgrounds given one leave the screen's edge uncovered, this way nine in ten cover it, as the unzoomed ones all do. So the set
+    // pivot's distance from the table's is added to the position.
+    if (l.pivot) {
+      const [ax, ay] = defaultPivot(infoOf(l));
+      X += ((px - iw * ax) * SX) / PX;
+      Y += ((py - ih * ay) * SY) / PY;
+    }
     // The draw (0x34440) adds to the position the pivot less the one recorded with it (record +0x48, the state's
     // -pivot at +0x16d6, which STPV and 0x60840 store cut to whole units and every commit copies): a fractional pivot
     // moves the picture by its fraction, and STCH from a source, which resets the pivot to the table's after the copy

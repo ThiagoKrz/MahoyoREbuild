@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 
 # Local research data generated from a game dump.
+/web-dev/.cache/
 web-dev/data/
 web-research/extracted/
 web-research/analysis/

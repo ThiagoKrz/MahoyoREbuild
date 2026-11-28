@@ -42,7 +42,8 @@ const KEY = "tsuki.lang";
 export function chosenLang(storage = globalThis.localStorage) {
   try { const v = storage?.getItem(KEY); return LANGS.includes(v) ? v : null; } catch { return null; }
 }
-export const storedLang = (storage = globalThis.localStorage) => chosenLang(storage) || "en";
+// (Mahoyo: the table's first language, Portuguese, where nothing else says which)
+export const storedLang = (storage = globalThis.localStorage) => chosenLang(storage) || LANGS[0];
 // The device's language: the first of the browser's languages, in its order of preference, that a language of the table starts in (its `device`; any
 // Chinese: the one Chinese here is the simplified patch's; any Portuguese: the one Portuguese is Brazil's), else English.
 const DEVICE = deviceCodes();
@@ -52,10 +53,10 @@ export function deviceLang(nav = globalThis.navigator) {
     const primary = String(l || "").toLowerCase().split(/[-_]/)[0];
     if (DEVICE.includes(primary)) return primary;
   }
-  return "en";
+  return LANGS[0];
 }
 export function langOf(search = "", storage = globalThis.localStorage, app = APP, nav = globalThis.navigator) {
-  if (app) return storedLang(storage);   // (in the apps only what was chosen once its files were in)
+  if (app) return chosenLang(storage) || deviceLang(nav);   // (Mahoyo's apps carry every language: the device's until one is chosen)
   const asked = new URLSearchParams(search).get("lang");
   return LANGS.includes(asked) ? asked : chosenLang(storage) || deviceLang(nav);
 }

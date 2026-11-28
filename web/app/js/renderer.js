@@ -5,10 +5,12 @@ import { layerState, Value } from "./animation.js";
 import { clipShift, hazeConstants, impactPixels, layerShiftPixels } from "./effects.js";
 import { place, clipGeometry, panelRuns, groupModes, plainGroups, groupCoverage, groupNeedsBuffer, groupOpacity, groupRelative, blurSigma, blurName } from "./transform.js";
 import { grainSample, linesDone, linesSample, splitDone, splitSample } from "./screenfx.js";
-import { asset } from "./lang.js";
+import { asset, LANG } from "./lang.js";
 import { appleTouch } from "./touch.js";
 import { Shrinker } from "./shrink.js";
-const F = 1.5;
+// Mahoyo: its pictures are stored at the 1920 x 1080 screen's own size (a background's panel of 930 pixels is a clip 930 wide), where Tsukihime's
+// were stored for a 1280-wide screen and drawn at 1.5.
+const F = 1;
 const MIN_TEXTURES = 192 * 1024 * 1024;   // the least the picture textures are cut back to when the GPU runs out of room (upload)
 // How much of the pictures' textures is kept, in bytes: 1400 MB, 700 MB where the device says it has 4 GB, 400 MB where it says 2 GB or less
 // or where its GPU takes no texture over 4096 on a side, the mark of a small one. An iPhone or an iPad says neither (Safari has no
@@ -844,7 +846,7 @@ export class Renderer {
     }
     const e = { used: performance.now(), tex: null, w: 0, h: 0 };
     e.promise = (async () => {
-      await this.upload(e, await this.file(key), key);
+      await this.upload(e, this.faces?.[key] ? await this.composed(key) : await this.file(key), key);
       const info = this.images ? this.images[key] : null;
       e.nw = info ? info[0] : e.w;
       e.nh = info ? info[1] : e.h;
@@ -857,6 +859,20 @@ export class Renderer {
     return e.promise;
   }
 
+  // Mahoyo's sprites: an expression's file holds only the tiles where the face differs, drawn over its body (`<pose>_00_B`) from the top left
+  // (faces.json, from the engine's table). The two are put together here into the expression's picture, at the body's size.
+  async composed(key) {
+    const body = this.faces[key];
+    const [bb, fb] = await Promise.all([this.file(body), this.file(key)]);
+    const b = await createImageBitmap(bb);
+    const f = await createImageBitmap(fb);
+    const c = new OffscreenCanvas(b.width, b.height), g = c.getContext("2d");
+    g.drawImage(b, 0, 0);
+    g.drawImage(f, 0, 0);
+    b.close(); f.close();
+    return c;
+  }
+
   // The picture's pixels into a texture of its own (e.tex, e.w, e.h). A GPU takes no texture larger than its own limit on a side: 4096 on older
   // phones, tablets and laptops, where the standing sprites are stored 4100 to 4500 tall and the widest pictures 7467 across. It may also have no
   // room left for one more. Either way the texture stays empty, and an empty texture draws as a black box where the picture should be. So a
@@ -865,15 +881,20 @@ export class Renderer {
   async upload(e, blob, key) {
     const gl = this.gl, opts = { premultiplyAlpha: "premultiply", colorSpaceConversion: "none" };
     const most = this.maxSide;
-    let bmp = await createImageBitmap(blob, opts);
+    // (a picture is drawn at its stored size, from its table pivot: images.json has the stored size and the pivot as fractions of it)
+    // Mahoyo: a picture holding its four languages one under the other (stacks.json: the block's height) shows its language's block,
+    // Japanese the first, English (and Portuguese, which the patch drew there) the second
+    const stack = this.stacks?.[key], sw = this.images?.[key]?.[0];
+    const full = stack && sw && blob instanceof Blob ? await createImageBitmap(blob, 0, (LANG === "ja" ? 0 : 1) * stack, sw, stack, opts)
+      : await createImageBitmap(blob, opts);
+    let bmp = full;
     const fw = bmp.width, fh = bmp.height;
     let by = Math.max(1, fw / most, fh / most);
     for (let tries = 0; ; tries++) {
       const w = Math.max(1, Math.floor(fw / by)), h = Math.max(1, Math.floor(fh / by));
       if (bmp.width !== w || bmp.height !== h) {
-        bmp.close();
-        // (in a worker: asked for on the page, the resize holds the page's thread, up to 0.7 s for the largest pictures: shrink.js)
-        bmp = await (this.shrink ||= new Shrinker()).bitmap(blob, { ...opts, resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
+        if (bmp !== full) bmp.close();
+        bmp = await createImageBitmap(full, { resizeWidth: w, resizeHeight: h, resizeQuality: "high" });
       }
       let failed = gl.isContextLost() || bmp.width > most || bmp.height > most;
       let tex = null;
@@ -896,11 +917,12 @@ export class Renderer {
         e.tex = tex;
         e.w = bmp.width;
         e.h = bmp.height;
+        if (full !== bmp) full.close();
         bmp.close();
         return;
       }
       if (tex) gl.deleteTexture(tex);
-      if (tries >= 3 || gl.isContextLost()) { bmp.close(); throw new Error(`no room for image ${key}`); }
+      if (tries >= 3 || gl.isContextLost()) { if (full !== bmp) full.close(); bmp.close(); throw new Error(`no room for image ${key}`); }
       // no room: the pictures kept from now on are fewer, those not on screen go, and after one more try at this size it is halved
       this.limit = Math.max(MIN_TEXTURES, Math.min(this.limit, this.bytes) * 0.75);
       this.evict(true);

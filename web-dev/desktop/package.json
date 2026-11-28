@@ -1,15 +1,15 @@
 {
-  "name": "tsukihime",
-  "productName": "Tsukihime",
-  "version": "2026.11.18-2",
-  "description": "An unofficial fan rebuild of the Tsukihime remake, as a desktop app",
-  "homepage": "https://arcueid.date",
-  "author": "TsukiREbuild",
+  "name": "mahoyo",
+  "productName": "Mahoyo",
+  "version": "1.0.0",
+  "description": "WITCH ON THE HOLY NIGHT (Mahoutsukai no Yoru) — Compact offline rebuild (PT-BR / EN / JA)",
+  "author": "MahoyoREbuild",
   "license": "MIT",
   "private": true,
   "main": "main.js",
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build:win": "electron-builder --win zip --x64"
   },
   "dependencies": {
     "ws": "8.22.1"
@@ -19,37 +19,21 @@
     "electron-builder": "26.18.0"
   },
   "build": {
-    "appId": "date.arcueid.tsukirebuild",
-    "productName": "Tsukihime",
-    "artifactName": "Tsukihime-${os}-${arch}.${ext}",
+    "appId": "br.mahoyo.rebuild",
+    "productName": "Mahoyo",
+    "artifactName": "Mahoyo-${os}-${arch}.${ext}",
     "directories": { "output": "out", "buildResources": "build" },
-    "files": ["main.js", "preload.js", "updater.js", "textfeed.js", "package.json"],
+    "files": ["main.js", "preload.js", "textfeed.js", "package.json"],
     "extraResources": [
       { "from": "../../web/app", "to": "www", "filter": ["**/*", "!**/.*"] },
-      { "from": "../../web/assets", "to": "www/assets", "filter": ["**/*", "!voice/**", "!se/**", "!ja/**", "!zh/**", "!pt/**", "!ru/**", "!**/.*"] },
-      { "from": "out/bundle", "to": "www" }
+      { "from": "../../web/assets", "to": "www/assets", "filter": ["**/*", "!scripts/raw/**", "!bgm.json", "!audio.json", "!**/.*"] }
     ],
-    "electronLanguages": ["en-US", "en"],
+    "electronLanguages": ["pt-BR", "en-US", "ja"],
     "publish": null,
-    "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }],
-      "icon": "build/icon-mac.png",
-      "category": "public.app-category.games",
-      "identity": "-",
-      "sign": "build/sign-mac.js",
-      "hardenedRuntime": false,
-      "gatekeeperAssess": false
-    },
-    "dmg": { "format": "UDZO", "writeUpdateInfo": false },
     "win": {
       "target": [{ "target": "zip", "arch": ["x64"] }],
-      "icon": "build/icon.png"
-    },
-    "linux": {
-      "target": [{ "target": "AppImage", "arch": ["x64"] }],
       "icon": "build/icon.png",
-      "category": "Game",
-      "extraResources": [{ "from": "build/icon.png", "to": "icon.png" }]
+      "signAndEditExecutable": false
     }
   }
 }
