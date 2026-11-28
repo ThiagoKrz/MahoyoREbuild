@@ -17,10 +17,17 @@ import { blurName } from "../transform.js";
 
 const num = (s) => (s === undefined || s === "" || s === null ? undefined : Number(s));
 
-// Mahoyo's commands that change nothing the port shows (chapter marks, read marks, the archive's and tea time's bookkeeping, the debug menu's).
-const QUIET = ["CHPT", "RDST", "SELC", "STCM", "X111", "X112", "X118", "X120", "X121", "X122", "X138", "X13c", "X14b", "X154", "X158",
-  "X164", "X220", "X221", "X222", "X223", "X228", "X258", "X259", "X25b", "X274", "X279", "X27a", "X300", "X340", "X341", "X380", "X381",
-  "X390", "X391", "X392", "X3a0", "X3a1"];
+// 11 RDST scene IDs required for the post-ending title screen (main.nso 0x6b1d0):
+// 7_ex (65), 8_ex (72), 8dot5 (73), d_9 (128), nz1..nz6 (129..134), wik_fin (206).
+export const POST_CLEAR_RDST = [65, 72, 73, 128, 129, 130, 131, 132, 133, 134, 206];
+// Title screen BGM IDs (main.nso 0x6b2b0): 65 (0x41) before full clear, 42 (0x2a) after.
+export const TITLE_BGM = { default: 65, postClear: 42 };
+export const isPostClear = (rdstSet) => !!rdstSet && POST_CLEAR_RDST.every((id) => rdstSet.has(id));
+
+// Mahoyo's commands that remain no-ops in the VM (visual/UI effects handled by other fronts or native-only helpers).
+// See web-dev/tools/mahoyo/re/xcommands.json and docs/frentes/01-engenharia-reversa.md for main.nso addresses.
+const QUIET = ["SELC", "STCM", "X111", "X112", "X118", "X122", "X14b", "X158", "X164", "X220", "X221", "X222", "X223", "X258", "X259",
+  "X25b", "X274", "X279", "X27a", "X300", "X340", "X341", "X380", "X381", "X390", "X391", "X392", "X3a0", "X3a1"];
 
 export class MahoyoVM extends VM {
   constructor(opts) {
@@ -28,6 +35,16 @@ export class MahoyoVM extends VM {
     this.nextScript = null;
     this.nextLabel = "";
     this.selRows = [];
+    this.onUnlock = opts?.onUnlock || null;
+    this.rdstSeen = new Set();
+    this.chaptersCleared = new Set();
+    this.teatimeSeen = new Set();
+    this.cgUnlocked = new Set();
+    this.chapterMark = 0;
+    this.windowType = 0;
+    this.staffrollLock = false;
+    this.fromArchive = false;
+    this.langId = opts?.langId ?? 0;
     for (const op of QUIET) if (!this[`op_${op}`]) this[`op_${op}`] = () => {};
   }
 
@@ -43,8 +60,55 @@ export class MahoyoVM extends VM {
     if (typeof k === "string" && /^S[0-9a-f]+$/.test(k)) return this.engineValue(k.slice(1));
     return super.getVar(k);
   }
-  // 0x131: 1_1 shows one of two openings by it, 0x130 and 0x12f choose between endings' variants. 0 is the first of each.
-  engineValue() { return 0; }
+  // Engine condition functions from main.nso:
+  //   0x12f (IFLA, 0x5789c -> 0x10010): wik_fin credits variant (0 = JP/original img7020/7021, 1 = localized img7120/7121).
+  //   0x130 (IFSC, 0x58e18 -> 0x295a0): returns 0 in Switch main.nso; 1 guards ambient SEPL when jumping into c_5/c_7/c_8/c_9.
+  //   0x131 (IFP4, 0x58ce0): platform visual-tuning variant (0 = Switch baseline, 1 = PS4).
+  engineValue(id) {
+    if (id === "12f") return this.langId ? 1 : 0;
+    if (id === "130") return this.fromArchive ? 1 : 0;
+    if (id === "131") return 0;
+    return 0;
+  }
+
+  // ---- progress, unlocks and system flags (main.nso) -----------------------------------------------------
+  // CHPT (0x10e): chapter boundary marker (1, 2, or 8).
+  op_CHPT(n) { this.chapterMark = num(n) ?? 0; }
+  // RDST (0x128, main.nso 0x57b30 -> 0x6ecd0): marks scene id (0..255) read in system save bitmap (*0x6313d8 + 0x104).
+  op_RDST(id) {
+    const n = num(id);
+    if (n === undefined || n < 0 || n > 255) return;
+    this.rdstSeen.add(n);
+    this.onUnlock?.("rdst", n);
+  }
+  // X138 (ATSV, main.nso 0x583c8): marks chapter/route clear (1..14 main, 18..24 side stories, 25=1dot5, 26=8dot5).
+  op_X138(id) {
+    const n = num(id);
+    if (n === undefined) return;
+    this.chaptersCleared.add(n);
+    this.onUnlock?.("chapter", n);
+  }
+  // X13c (TTCT, main.nso 0x57c6c -> 0x73e50): Tea Time entry (1..13); clears skip/auto and unlocks bits 1, 8, 9 in sys+0x34.
+  op_X13c(id) {
+    const n = num(id);
+    this.skip = false;
+    this.auto = false;
+    if (n === undefined) return;
+    this.teatimeSeen.add(n);
+    this.onUnlock?.("teatime", n);
+  }
+  // X228 (STCG, main.nso 0x5a718 -> 0x45010): explicitly unlocks a CG in CGmode seen bitmap (*0x631680).
+  op_X228(name) {
+    if (!name) return;
+    const stem = String(name).toLowerCase();
+    this.cgUnlocked.add(stem);
+    this.onUnlock?.("cg", stem);
+  }
+  // X120 (XSOF, main.nso 0x588c8) / X121 (XRSM, main.nso 0x588a0): staffroll skip/auto lock and restore.
+  op_X120() { this.staffrollLock = true; this.skip = false; this.auto = false; }
+  op_X121() { this.staffrollLock = false; }
+  // X154 (WNTY, main.nso 0x57d90 -> 0x1abc0): text window style (0 = teatime/special, 1 = standard ADV).
+  op_X154(type) { this.windowType = num(type) ?? 0; }
 
   // A script entered with no label starts at its default entry (one script has it past its top).
   async enter(i, label) {
