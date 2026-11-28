@@ -3,8 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 
-const { Shrinker, SOURCE } = await import("../../web/app/js/shrink.js");
-const { Renderer } = await import("../../web/app/js/renderer.js");
+const { Shrinker, SOURCE } = await import("../../../web/app/js/shrink.js");
+const { Renderer } = await import("../../../web/app/js/renderer.js");
 
 const OPTS = { premultiplyAlpha: "premultiply", colorSpaceConversion: "none", resizeWidth: 834, resizeHeight: 4096, resizeQuality: "high" };
 const bitmap = (w, h, from) => ({ width: w, height: h, from, closed: false, close() { this.closed = true; } });

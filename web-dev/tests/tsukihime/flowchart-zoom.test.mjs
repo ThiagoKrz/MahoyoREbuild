@@ -4,12 +4,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
-const fcm = await import("../../web/app/js/flowchart-model.js");
-const fcPage = await import("../../web/app/js/flowchart.js");
-const { EASE } = await import("../../web/app/js/uifx.js");
+const fcm = await import("../../../web/app/js/flowchart-model.js");
+const fcPage = await import("../../../web/app/js/flowchart.js");
+const { EASE } = await import("../../../web/app/js/uifx.js");
 const { FlowProgress, FLOW_VIEW, FLOW_ZOOM, clampZoom, zoomScrollMax, panMax, viewHeight, viewWidth, zoomView, zoomStep, wheelZoom, panFor, scrollFor, reselect, DragFlick, layoutChart } = fcm;
 
-const chartUrl = new URL("../../web/assets/flowchart.json", import.meta.url);
+const chartUrl = new URL("../../../web/assets/flowchart.json", import.meta.url);
 const realChart = existsSync(chartUrl) ? JSON.parse(readFileSync(chartUrl, "utf8")) : null;
 const memoryStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 const near = (a, b, msg = "", e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${msg} ${a} vs ${b}`);
@@ -260,8 +260,8 @@ test("page: the help band names the zoom after the flowchart's own entries, with
   const pg = await open(savedFlow());
   assert.deepEqual(pg.bands[0], fcPage.helpEntries(0));
   // the bar itself: [label, keys] shows those keys under that label (a mouse); a finger's words by the label (touch)
-  const { UI } = await import("../../web/app/js/ui.js");
-  const { KeyMap } = await import("../../web/app/js/keys.js");
+  const { UI } = await import("../../../web/app/js/ui.js");
+  const { KeyMap } = await import("../../../web/app/js/keys.js");
   const had = globalThis.document;
   const mk = (tag) => ({ tag, children: [], className: "", textContent: "", attrs: {}, append(...c) { this.children.push(...c); }, appendChild(c) { this.children.push(c); }, setAttribute(k, v) { this.attrs[k] = v; } });
   globalThis.document = { createElement: mk };
@@ -488,9 +488,9 @@ test("page: zoomed, the chart takes the stage's whole width, and the preview pan
 });
 
 test("page: the transform is the zoom's only change to the page's style; the CSS gives the map its corner", () => {
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   assert.match(css, /\.fc-map \{ position: relative; overflow: hidden; transform-origin: 0 0; \}/);
   assert.doesNotMatch(css, /\.fc-(map|view)[^{]*\{[^}]*will-change/, "no will-change: the browser would keep a picture of the chart and enlarge it");
-  const js = readFileSync(new URL("../../web/app/js/flowchart.js", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../../../web/app/js/flowchart.js", import.meta.url), "utf8");
   assert.doesNotMatch(js, /willChange|style\.zoom/);
 });

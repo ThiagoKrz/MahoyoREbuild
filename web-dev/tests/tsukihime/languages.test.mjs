@@ -8,12 +8,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 globalThis.localStorage = { s: {}, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = String(v); } };
-const T = await import("../../web/app/js/languages.js");
-const L = await import("../../web/app/js/lang.js");
-const H = await import("../../web/app/js/home.js");
-const U = await import("../../web/app/js/update.js");
-const ROOT = new URL("../../", import.meta.url).pathname;
-const SRC = readFileSync(new URL("../../web/app/js/languages.js", import.meta.url), "utf8");
+const T = await import("../../../web/app/js/languages.js");
+const L = await import("../../../web/app/js/lang.js");
+const H = await import("../../../web/app/js/home.js");
+const U = await import("../../../web/app/js/update.js");
+const ROOT = new URL("../../../", import.meta.url).pathname;
+const SRC = readFileSync(new URL("../../../web/app/js/languages.js", import.meta.url), "utf8");
 const python = (code) => JSON.parse(execFileSync("python3", ["-I", "-c", `import json, sys; sys.path.insert(0, 'web-dev/tools'); import app_manifest as a; ${code}`], { cwd: ROOT, encoding: "utf8" }));
 
 test("the table is JSON between its two marks, and is what the module exports", () => {

@@ -5,11 +5,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const { TOUCH, TOUCH_HINTS, TOUCH_CONTROLS, FrameGate, StoryTouch, appleTouch, backX, barPlace, fitPage, installTouch, pinch, stageFit, touchFirst } = await import("../../web/app/js/touch.js");
-const { UI, HINTS, QUICK_BAR } = await import("../../web/app/js/ui.js");
-const { KeyMap } = await import("../../web/app/js/keys.js");
-const { fakeContext, withContext } = await import("./fake-audio.mjs");
-const source = (name) => readFileSync(new URL(`../../web/app/${name}`, import.meta.url), "utf8");
+const { TOUCH, TOUCH_HINTS, TOUCH_CONTROLS, FrameGate, StoryTouch, appleTouch, backX, barPlace, fitPage, installTouch, pinch, stageFit, touchFirst } = await import("../../../web/app/js/touch.js");
+const { UI, HINTS, QUICK_BAR } = await import("../../../web/app/js/ui.js");
+const { KeyMap } = await import("../../../web/app/js/keys.js");
+const { fakeContext, withContext } = await import("../fake-audio.mjs");
+const source = (name) => readFileSync(new URL(`../../../web/app/${name}`, import.meta.url), "utf8");
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 const store = () => ({ data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = String(v); } });
 
@@ -149,7 +149,7 @@ test("on an iPhone the page is laid out one CSS pixel to a screen pixel, so a la
   // ... and it counts as a device with little memory: it does not say how much it has, and a page that takes much is ended there
   const renderer = source("js/renderer.js");
   assert.match(renderer, /this\.limit = pictureBudget\(this\.maxSide\);/);
-  const { pictureBudget } = await import("../../web/app/js/renderer.js");
+  const { pictureBudget } = await import("../../../web/app/js/renderer.js");
   const MB = 1024 * 1024;
   assert.equal(pictureBudget(16384, { navigator: IPHONE }), 400 * MB);
   assert.equal(pictureBudget(16384, { navigator: IPAD }), 400 * MB);
@@ -160,7 +160,7 @@ test("on an iPhone the page is laid out one CSS pixel to a screen pixel, so a la
 // The pictures' budget. A GPU with the 4096 limit is a small one, except on Android, where Chrome and the WebView give that limit to every device
 // before Android 14 whatever its GPU (Chromium's gpu_driver_bug_list.json: 4096 below 14.0, 8192 on all): there the memory the device says decides.
 test("the pictures' budget: by the device's memory; a 4096 limit means a small GPU, but not on Android, where the browser gives it to every device before Android 14", async () => {
-  const { pictureBudget } = await import("../../web/app/js/renderer.js");
+  const { pictureBudget } = await import("../../../web/app/js/renderer.js");
   const MB = 1024 * 1024;
   const A13 = { ...ANDROID, userAgent: "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36" };
   const WEBVIEW = { ...A13, userAgent: "Mozilla/5.0 (Linux; Android 13; SM-S908B Build/TP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/157.0.0.0 Mobile Safari/537.36" };
@@ -190,7 +190,7 @@ test("the pictures' budget: by the device's memory; a 4096 limit means a small G
 // An Android phone or tablet, the app's WebView too, keeps no more than PHONE_PICTURES: deviceMemory stops at 8, so a phone with 8 or 12 GB said
 // what a desktop says and kept 1400 MB (the measured re-decodes are in renderer.js). A desktop keeps its 1400 MB; the smaller tiers stay as they were.
 test("the pictures' budget on Android is a phone's: at most PHONE_PICTURES, whatever memory the device says", async () => {
-  const { pictureBudget, PHONE_PICTURES } = await import("../../web/app/js/renderer.js");
+  const { pictureBudget, PHONE_PICTURES } = await import("../../../web/app/js/renderer.js");
   const MB = 1024 * 1024;
   assert.equal(PHONE_PICTURES, 1000);
   const APP = { ...ANDROID, userAgent: "Mozilla/5.0 (Linux; Android 16; CPH2749 Build/BP2A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/157.0.0.0 Mobile Safari/537.36" };
@@ -206,7 +206,7 @@ test("the pictures' budget on Android is a phone's: at most PHONE_PICTURES, what
 
 // ---- issue 8's follow-up: decoded sounds, the sound after an interruption, a page ended out of sight ----------------------
 test("decoded sounds are kept to a budget of bytes, the least recently used going first and what plays staying", async () => {
-  const { Audio, soundBudget, soundBytes } = await import("../../web/app/js/audio.js");
+  const { Audio, soundBudget, soundBytes } = await import("../../../web/app/js/audio.js");
   const MB = 1024 * 1024;
   assert.equal(soundBudget({ navigator: IPHONE }), 256 * MB, "an iPhone says nothing of its memory: the least");
   assert.equal(soundBudget({ navigator: IPAD }), 256 * MB);
@@ -247,7 +247,7 @@ test("decoded sounds are kept to a budget of bytes, the least recently used goin
 });
 
 test("a press resumes the sound whatever stopped it, an iPhone's interruption too, but not a closed one", async () => {
-  const { Audio } = await import("../../web/app/js/audio.js");
+  const { Audio } = await import("../../../web/app/js/audio.js");
   for (const [state, resumed] of [["suspended", true], ["interrupted", true], ["running", false], ["closed", false]]) {
     const a = new Audio();
     let n = 0;
@@ -258,7 +258,7 @@ test("a press resumes the sound whatever stopped it, an iPhone's interruption to
 });
 
 test("where a node is in its sound: its loop region once it gets to the end, -1 once a sound played once is over", async () => {
-  const { Audio } = await import("../../web/app/js/audio.js");
+  const { Audio } = await import("../../../web/app/js/audio.js");
   const a = new Audio();
   const n = (loop, loopStart = 0, loopEnd = 0, at = 0) => ({ s: { buffer: { duration: 100 }, loop, loopStart, loopEnd }, at });
   assert.equal(a.playedTo(n(false), 99), 99);
@@ -276,7 +276,7 @@ test("where a node is in its sound: its loop region once it gets to the end, -1 
 });
 
 test("an iPhone's sound made again: everything playing moves to a new context from where it was", async () => {
-  const { Audio } = await import("../../web/app/js/audio.js");
+  const { Audio } = await import("../../../web/app/js/audio.js");
   const a = new Audio();
   const { ctx: old, gainOf } = withContext(a);
   a.buffer = async (url) => ({ duration: /SE_B/.test(url) ? 5 : 300, numberOfChannels: /\/voice\//.test(url) ? 1 : 2 });
@@ -326,8 +326,8 @@ test("an iPhone's sound made again: everything playing moves to a new context fr
 
 test("the gallery's music player moves its track with the sound", async () => {
   globalThis.localStorage ||= { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } };
-  const { Audio } = await import("../../web/app/js/audio.js");
-  const gal = await import("../../web/app/js/gallery.js");
+  const { Audio } = await import("../../../web/app/js/audio.js");
+  const gal = await import("../../../web/app/js/gallery.js");
   const a = new Audio();
   const { ctx: old } = withContext(a);
   const jb = new gal.Jukebox(a);
@@ -818,7 +818,7 @@ test("on a touch device: no hint bar along the bottom, larger song names, and a 
 });
 
 test("the config's System page has its words at one size on every device: the rows' names, the choices, the toggles and the samples", async () => {
-  const { CONF_TEXT, SYSTEM_LABELS, SYSTEM_AREA, OPTION_SHEETS, OPTION_LOOKS, labelBase, relettered } = await import("../../web/app/js/confart.js");
+  const { CONF_TEXT, SYSTEM_LABELS, SYSTEM_AREA, OPTION_SHEETS, OPTION_LOOKS, labelBase, relettered } = await import("../../../web/app/js/confart.js");
   assert.equal(CONF_TEXT.size, 28);
   assert.match(source("style.css"), /\.confsample \{ position: absolute; left: 756px; font: 28px var\(--story-font\);/);
   // the eight rows, in the picture's order, none over the next, each clear of the lines between the rows
@@ -1079,8 +1079,8 @@ test("Firefox on Android draws a movie's own element: painted to a canvas its fr
 });
 
 test("the opening page on a touch device: its five plates three over two in the strip's middle, and how to play by touch under PLAY ONLINE's prompt", async () => {
-  const { TOUCH_INTRO } = await import("../../web/app/js/welcome.js");
-  const { TABS, PLAY } = await import("../../web/app/js/home.js");
+  const { TOUCH_INTRO } = await import("../../../web/app/js/welcome.js");
+  const { TABS, PLAY } = await import("../../../web/app/js/home.js");
   const h = source("js/home.js"), B = TOUCH.bar, H = TOUCH.home;
   assert.equal(TABS.length, 5);
   assert.equal(H.cols, 3, "three plates over two");

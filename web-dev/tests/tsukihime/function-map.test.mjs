@@ -6,7 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } };
 
-const asset = (p) => new URL(`../../web/assets/${p}`, import.meta.url);
+const asset = (p) => new URL(`../../../web/assets/${p}`, import.meta.url);
 const readAsset = (p) => JSON.parse(readFileSync(asset(p), "utf8"));
 
 test("S1: jump numbers 2000-2007 follow the native table 0x350d58 (2000 = FLAG0, which sets F069 = 1)", () => {
@@ -36,7 +36,7 @@ test("S1: jump numbers 2000-2007 follow the native table 0x350d58 (2000 = FLAG0,
   for (const p of parts) assert.equal(index.names[p.script], readAsset(`scripts/${index.jump[p.jump]}.json`).name);
 });
 
-const { VM, WAITS } = await import("../../web/app/js/vm.js");
+const { VM, WAITS } = await import("../../../web/app/js/vm.js");
 
 // A script machine with stand-ins for drawing, text and sound.
 function machine(extra = {}) {
@@ -63,8 +63,8 @@ test("S2-S4: SNX4, STQK and WTSV are passed over as the native dispatch does (0x
   assert.equal(WAITS.has("WTSV"), false);  // and no commit of waiting layer changes
 });
 
-const { ChoiceFx, choiceStep } = await import("../../web/app/js/uifx.js");
-const { storyDialogKey } = await import("../../web/app/js/ui.js");
+const { ChoiceFx, choiceStep } = await import("../../../web/app/js/uifx.js");
+const { storyDialogKey } = await import("../../../web/app/js/ui.js");
 
 test("S5/S6: SELR rows keep their value, number and lock; SELD stores the row's value (0x7dab8, 0x83e50)", async () => {
   const picked = [];
@@ -140,7 +140,7 @@ test("S8: CLO2-CLO5 end the frame, so layer changes staged before them show at o
   assert.deepEqual(seen, [true]);   // committed before the CLO3 handler ran: no transition left for a later FADS
 });
 
-const { FlowProgress, ROUTE_FLAGS } = await import("../../web/app/js/flowchart-model.js");
+const { FlowProgress, ROUTE_FLAGS } = await import("../../../web/app/js/flowchart-model.js");
 const memoryStore = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v) }; };
 const realChart = existsSync(asset("flowchart.json")) ? readAsset("flowchart.json") : null;
 const chartFlow = () => { const f = new FlowProgress(memoryStore()); f.migrated = true; f.install(realChart); return f; };
@@ -271,7 +271,7 @@ test("S9: in a gallery replay the scene's RDED ends the script, as RTM_ does (0x
   assert.equal(vm.pc, 2);                       // normal play goes on
 });
 
-const { STORY_MOVIES, movieLook, movieQuestion, titleMovieUp } = await import("../../web/app/js/uifx.js");
+const { STORY_MOVIES, movieLook, movieQuestion, titleMovieUp } = await import("../../../web/app/js/uifx.js");
 test("The title's still stays away once the movie has a picture: a seek back at the loop or a stall does not bring it back", () => {
   const movie = (readyState, display = "block") => ({ readyState, style: { display } });
   assert.equal(titleMovieUp(false, movie(1)), false, "not before the first picture");
@@ -460,7 +460,7 @@ test("S22-S30: the exported save, header and dialog tables (0x591558, 0x592484, 
 
 // ---- section 2: look ----------------------------------------------------------------------------------------------
 
-const { hazeConstants, hazeShift, hazeState } = await import("../../web/app/js/effects.js");
+const { hazeConstants, hazeShift, hazeState } = await import("../../../web/app/js/effects.js");
 
 test("V1: STRA's haze table is exported (0x352bd4, entries 1-557 of 10 floats, read through 0x91520)", () => {
   if (!existsSync(asset("effects.json"))) return;
@@ -560,8 +560,8 @@ test("V1: STRA writes the record on screen and the layer's state, which each com
   assert.equal(vm.staged, false);
 });
 
-const { place } = await import("../../web/app/js/transform.js");
-const { stretchMatrix, drawn } = await import("../../web/app/js/renderer.js");
+const { place } = await import("../../../web/app/js/transform.js");
+const { stretchMatrix, drawn } = await import("../../../web/app/js/renderer.js");
 
 test("V2: STZ4's eighth argument zooms along the screen's axes after the rotation (0x37f50, 0xb3780, 0xbbb28)", async () => {
   const vm = machine();
@@ -633,7 +633,7 @@ test("V4: layers with z 0 or less are not drawn; a blank STCH z is the layer num
   assert.equal(at.alpha, 1);
 });
 
-const { clipGeometry } = await import("../../web/app/js/transform.js");
+const { clipGeometry } = await import("../../../web/app/js/transform.js");
 
 test("V5: panel edges feather at and up to the width past the screen's edge; style 7 doubles it and has no band", () => {
   // 11_00_ARC11_2 op 4710-like: a clip from the left edge, 60 px border: the left side feathers (x 0 > -60)
@@ -671,8 +671,8 @@ test("V6: SCH2 resets the blend mode to normal, as STCH does (0x60840, 0x62088-0
   assert.equal(vm.layerFor(32).blend, 23);  // the source keeps its own
 });
 
-const { Motion } = await import("../../web/app/js/animation.js");
-const { motionClosesWindow } = await import("../../web/app/js/vm.js");
+const { Motion } = await import("../../../web/app/js/animation.js");
+const { motionClosesWindow } = await import("../../../web/app/js/vm.js");
 
 test("V7: STMA's third argument closes the text window and its fourth steps the motion (0x99620, 0x95938)", () => {
   assert.equal(motionClosesWindow(1, 0.1), true);
@@ -702,7 +702,7 @@ test("V7: STMA's third argument closes the text window and its fourth steps the 
   assert.equal(Motion.restore(m.snapshot(m.start + 10), vm.motions, 0).step, 3);
 });
 
-const { startSplit, stopSplit, splitSample } = await import("../../web/app/js/screenfx.js");
+const { startSplit, stopSplit, splitSample } = await import("../../../web/app/js/screenfx.js");
 
 test("V8: the RGB split steps every 6 frames, starts at full alpha for a level, and is not restarted while on (0x2f910, 0x2e3e0)", () => {
   const F = 1000 / 60;
@@ -736,8 +736,8 @@ test("V8: the RGB split steps every 6 frames, starts at full alpha for a level, 
 });
 
 test("V15: the RGB split goes over the screen with overlay, red +d, green -d, blue -2d, the pass colour twice (0x2fc50)", async () => {
-  const { splitPixel, overlay } = await import("../../web/app/js/screenfx.js");
-  const { FS_SPLIT } = await import("../../web/app/js/renderer.js");
+  const { splitPixel, overlay } = await import("../../../web/app/js/screenfx.js");
+  const { FS_SPLIT } = await import("../../../web/app/js/renderer.js");
   const F = 1000 / 60;
   const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
   // the motion 0x2f910 gives, as the native build's frames of 00_00 op 4777 showed it (step = frames since FADE 40
@@ -774,7 +774,7 @@ test("V15: the RGB split goes over the screen with overlay, red +d, green -d, bl
 });
 
 test("V9: the menu background is the engine's Gaussian (s 2.25, 15 taps 1.75 px apart, both passes twice) faded in over 12 frames (0xa0a90, 0x3bba0)", async () => {
-  const { GAUSS, menuBlurAlpha } = await import("../../web/app/js/renderer.js");
+  const { GAUSS, menuBlurAlpha } = await import("../../../web/app/js/renderer.js");
   assert.equal(GAUSS.length, 15);                    // 2 x ceil(3 s) + 1 (frintp at 0xa0acc)
   const s = 2.25;
   assert.ok(Math.abs(GAUSS[7] - 1 / Math.sqrt(2 * Math.PI * s * s)) < 1e-12);
@@ -795,7 +795,7 @@ test("V9: the menu background is the engine's Gaussian (s 2.25, 15 taps 1.75 px 
 });
 
 test("V10: each layer's quake draws its own offsets; groups follow 0x34440's choice; mode 1 copies layer 1 (0x3c970)", async () => {
-  const { slotShift, clipShift } = await import("../../web/app/js/effects.js");
+  const { slotShift, clipShift } = await import("../../../web/app/js/effects.js");
   const vm = machine();
   let t = 1000;
   vm.now = () => t;
@@ -959,8 +959,8 @@ test("V6 (pivot): SCH2 moves the source's STPV pivot by the two pictures' own pi
 });
 
 test("open items: the table pivot cut to whole units, the pivot record shift, SACL's own clip, blobs by width (0x60840, 0x34440, 0x37f50, 0x32e30 / 0x34a70)", async () => {
-  const { place, pivotOf } = await import("../../web/app/js/transform.js");
-  const { bandBlob } = await import("../../web/app/js/renderer.js");
+  const { place, pivotOf } = await import("../../../web/app/js/transform.js");
+  const { bandBlob } = await import("../../../web/app/js/renderer.js");
   // a 400 x 800 picture (150 x 302.2 script units, 200 x 402.2 table units); its table pivot loses 0.25 / 200 across
   const info = () => [400, 800, 1, 0.5, 0.5, 0.25 / 200, 0];
   const at = (l) => place([l], new Map([[l, { x: 100, y: 100, zx: 1000, zy: 1000, rot: 0, alpha: 255 }]]), info).get(l);
@@ -1006,8 +1006,8 @@ test("open items in the VM: STCH / SCH2 without a source cut the pivot; STCH fro
 });
 
 // ---- section 3: sound (audio.js, with a stand-in Web Audio context) ------------------------------------------------
-const { Audio, parseOpts, curveOf, bezier } = await import("../../web/app/js/audio.js");
-const { withContext } = await import("./fake-audio.mjs");
+const { Audio, parseOpts, curveOf, bezier } = await import("../../../web/app/js/audio.js");
+const { withContext } = await import("../fake-audio.mjs");
 const soundTables = existsSync(asset("system.json")) ? readAsset("system.json") : null;
 function sound() {
   localStorage.removeItem("tsuki.volumes");   // the game's defaults: BGM 40, SE 40, menu 10, rows 50
@@ -1310,8 +1310,8 @@ test("A11: a fade, MFAD or cut asked for while the track is still being decoded 
 });
 
 // ---- section 4: M4 (voice rows) and M12 (the scroll bar) ----------------------------------------------------------
-const { UI } = await import("../../web/app/js/ui.js");
-const { SCROLLBAR, ScrollBarFx, py } = await import("../../web/app/js/uifx.js");
+const { UI } = await import("../../../web/app/js/ui.js");
+const { SCROLLBAR, ScrollBarFx, py } = await import("../../../web/app/js/uifx.js");
 
 test("M4: a voice marks its row heard also while skipping (0x7a420 -> 0x29300); Shiki's row in the game follows F023 and the script (0x29fa0)", async () => {
   const vm = machine({ audio: { characterOf: () => 2, playVoice() {} } });
@@ -1383,7 +1383,7 @@ test("M12: the scroll bar sits where 0x9ad04 puts it and eases to a new position
   assert.equal(fx.shown(), 0.5);
 });
 
-const { ConfigScroll, configFollow, voiceScrollMax, CONFIG: CONF } = await import("../../web/app/js/uifx.js");
+const { ConfigScroll, configFollow, voiceScrollMax, CONFIG: CONF } = await import("../../../web/app/js/uifx.js");
 
 test("M20: a config page's scroll moves as the bar's thumb does; keys keep the widget 260-870 px down; the Sound page's range is 122 a row less 113 (0x2aa80, 0x29bf0, 0x2a730)", () => {
   assert.deepEqual([CONF.clip, CONF.tabs, CONF.tabBg, CONF.pageBg], [[407, 165, 1402, 858], [[408, 96], [656, 96], [888, 96], [1536, 96]], [400, 96], [386, 164]]);
@@ -1498,7 +1498,7 @@ test("M20: the System and Sound pages built from the tables: knobs, choices, Dis
   assert.deepEqual(snd.conf.cols.slice(0, 8), [4, 5, 4, 1, 1, 1, 1, 5]);
 });
 
-const { MenuCursor, MENU_COLUMN } = await import("../../web/app/js/uifx.js");
+const { MenuCursor, MENU_COLUMN } = await import("../../../web/app/js/uifx.js");
 
 test("M21: the column's cursor fades out while a screen beside it has the focus, and its light swings at 1/120 after the first rise (0x4c370)", () => {
   const c = new MenuCursor();
@@ -1587,7 +1587,7 @@ test("M21: from the title the config has no system menu column or header, so not
   delete globalThis.removeEventListener;
 });
 
-const { SE_TEST } = await import("../../web/app/js/audio.js");
+const { SE_TEST } = await import("../../../web/app/js/audio.js");
 
 test("M3: the SE Test plays one of 0x46b138's 14 effects at random, stopping the one before (0x29140, 0xa8f90(0, 13))", async () => {
   const { audio, started } = sound();
@@ -1602,7 +1602,7 @@ test("M3: the SE Test plays one of 0x46b138's 14 effects at random, stopping the
   assert.ok(started.at(-2).stopped, "the Test before stops");
 });
 
-const { NoticeFx, NOTICE } = await import("../../web/app/js/uifx.js");
+const { NoticeFx, NOTICE } = await import("../../../web/app/js/uifx.js");
 
 test("M8: a notice comes in at 0.07 a frame, stays its frames, and closes on a press unless held (0x4abe0, 0x49750, 0x4abd0, 0x4acd0)", () => {
   const n = new NoticeFx();
@@ -1644,7 +1644,7 @@ test("M13: a read scene's skip counts down with the black cover's level each fra
   vm.endInstant();
 });
 
-const { CONFIG, configMove, configStep, sliderValue, SampleFx, sampleTrail } = await import("../../web/app/js/uifx.js");
+const { CONFIG, configMove, configStep, sliderValue, SampleFx, sampleTrail } = await import("../../../web/app/js/uifx.js");
 
 test("M5: config steps are 1, or 50 for maxima of 1000 and up; a held minus / plus repeats after 20 frames; the pointer sets whole values (0x2b930)", () => {
   assert.deepEqual([configStep(100), configStep(250), configStep(999), configStep(1000), configStep(10000)], [1, 1, 1, 50, 50]);
@@ -1698,8 +1698,8 @@ test("M7: the System page's samples restart once the click wait has passed from 
   assert.deepEqual([z.lo, z.wait], [768, 1]);
 });
 
-const { BACKLOG, backlogPages, backlogStep } = await import("../../web/app/js/uifx.js");
-const { TextBox } = await import("../../web/app/js/textbox.js");
+const { BACKLOG, backlogPages, backlogStep } = await import("../../../web/app/js/uifx.js");
+const { TextBox } = await import("../../../web/app/js/textbox.js");
 
 test("M2: the backlog's pages: the page on screen and the oldest choice rows left out, a page ended by each F799 (0x27eb0, 0x28950)", () => {
   const rec = (name, pageEnd, kind = "msg") => ({ name, pageEnd, kind });
@@ -1764,9 +1764,9 @@ test("M2: Quick Jump goes to the page's first line, or for a choice's rows to th
 });
 
 // ---- section 4: the gallery (G1-G11, G13) ---------------------------------------------------------------------------
-const gal = await import("../../web/app/js/gallery.js");
-const { EASE } = await import("../../web/app/js/uifx.js");
-const { Unlocks, cgUnlocked, cgLists, CG_GATES, COMPLETION_SCENE } = await import("../../web/app/js/unlocks.js");
+const gal = await import("../../../web/app/js/gallery.js");
+const { EASE } = await import("../../../web/app/js/uifx.js");
+const { Unlocks, cgUnlocked, cgLists, CG_GATES, COMPLETION_SCENE } = await import("../../../web/app/js/unlocks.js");
 const galleryAsset = existsSync(asset("gallery.json")) ? readAsset("gallery.json") : null;
 const pic = (image, cell, bits, flag = 0) => ({ image, cell, x: 0, y: 0, w: 2880, h: 1620, flag, bits });
 const tinyGallery = () => ({
@@ -2335,7 +2335,7 @@ test("G19: a picture change keeps the old screen 8 frames, then wipes it away th
 });
 
 test("G20: the gallery opened from the title: thumbnails 0.49 s into their cascade and the scroll bar 0.245 s into its fade on the first frame, the column from 0, the second frame 0.1 s long (native frames, 0xef08c)", async () => {
-  const { GALLERY_OPEN, EASE: E } = await import("../../web/app/js/uifx.js");
+  const { GALLERY_OPEN, EASE: E } = await import("../../../web/app/js/uifx.js");
   assert.deepEqual(GALLERY_OPEN, { hold: 0.35, cascade: 0.49, scrollBar: 0.245, second: 0.1 });
   const open = (opts) => {
     const data = tinyGallery();
@@ -2370,7 +2370,7 @@ test("G20: the gallery opened from the title: thumbnails 0.49 s into their casca
 });
 
 test("G20: the system menu's background keeps one set of sparkles for the session: the gallery's goes on with the title's, drawn from its first frame, moved by the newest (0xb34bc8, 0x4bd10)", async () => {
-  const { menuSparkles } = await import("../../web/app/js/ui.js");
+  const { menuSparkles } = await import("../../../web/app/js/ui.js");
   const saved = { document: globalThis.document, Image: globalThis.Image };
   const drawn = [], fx = [];
   globalThis.Image = class { constructor() { this.complete = true; this.naturalWidth = 82; } };
@@ -2459,7 +2459,7 @@ const spritesOf = (find, name, pos) => find((e) => (e.style.cssText || "").inclu
 const ancestors = (e) => { const out = []; for (let p = e.parent; p; p = p.parent) out.push(p); return out; };
 
 test("G15: the CG viewer's backdrop is 0xba18's grey rectangle (0.847), behind the picture", () => {
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   const rule = css.split("\n").find((l) => l.startsWith(".gl-viewer {") && l.includes("background"));
   assert.match(rule, /background: rgb\(216, 216, 216\)/);
   assert.equal(Math.round(0.847 * 255), 216);
@@ -2543,7 +2543,7 @@ test("G17: the Music Player's buttons are 88 x 80 cells at the native places; on
 test("G18: the lists' scroll bar is DISP_PARTS_JA's (0x276b0, 0x2788c), the Music list is cut to y 109-1014 (0x1a058), thumbnails have no outline", () => {
   assert.deepEqual(gal.SCROLL_BAR, { x: 1847, y: 105, thumbX: 1839, top: 99, travel: 610 });
   assert.deepEqual([[0, 100], [50, 100], [100, 100], [150, 100], [5, 0], [5, -2]].map(([v, m]) => gal.scrollThumbY(v, m)), [99, 404, 709, 709, 99, 99]);
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   assert.ok(!/\.gl-thumb \{[^}]*box-shadow/.test(css));
   // the CG grid: two entries do not scroll, so no bar
   const data = tinyGallery();
@@ -2570,8 +2570,8 @@ test("G18: the lists' scroll bar is DISP_PARTS_JA's (0x276b0, 0x2788c), the Musi
 });
 
 // ---- section 4: the flowchart (F1-F4) -------------------------------------------------------------------------------
-const fcm = await import("../../web/app/js/flowchart-model.js");
-const fcPage = await import("../../web/app/js/flowchart.js");
+const fcm = await import("../../../web/app/js/flowchart-model.js");
+const fcPage = await import("../../../web/app/js/flowchart.js");
 // A small authored chart: A (day 0) splits at B into B / placeholder Q for scene 3 (piece 9 at column 1), then D / C,
 // E / placeholder F for scene 6 under C, a row of two bare lines, and G (day 2).
 const fcPart = (flag, line, secondary, extra = {}) => ({ flag, line, secondary, jump: 300 + Math.abs(flag), phase: -1, thumb: Math.abs(flag), preview: Math.abs(flag), previewName: `PV${Math.abs(flag)}`, title: `T${flag}`, note: `N${flag}`, script: flag > 0 ? flag : undefined, ...extra });
@@ -2957,7 +2957,7 @@ test("F8: the help band is a gallery guide of the flowchart's kind (0x123f4: 0 w
 
 test("F9: the user's save decoded (tools/decode_save.py) gives the native captures' flowcharts: the gallery's Down path and scroll, the game's opening on scene 309 at the end", async () => {
   if (!realChart) return;
-  const root = new URL("../../", import.meta.url).pathname;
+  const root = new URL("../../../", import.meta.url).pathname;
   const py = `${root}web-research/.venv/bin/python`, save = `${root}data/tsuki/reference-saves/discord-2026-11-07/savedata000`;
   if (!existsSync(py) || !existsSync(save)) return;
   const { execFileSync } = await import("node:child_process");
@@ -3002,7 +3002,7 @@ test("N2-58: the column's window, inner panel and underline are drawn from their
 });
 
 test("N2-67: Music rows are white at half alpha, the cursor's row at full, with no glow or colours of their own (0x1a1a4, 0x1b2f0, 0x1b43c)", () => {
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8").split("\n");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8").split("\n");
   const rule = (sel) => css.find((l) => l.startsWith(`${sel} {`));
   assert.match(rule(".gl-track"), /color: rgba\(255, 255, 255, \.55\)/);
   assert.match(rule(".gl-music-rows.focused .gl-track.sel"), /color: #fff/);

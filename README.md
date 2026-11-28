@@ -64,6 +64,10 @@ Mouse and keyboard as in the port it is built on: a click or Enter advances, the
 
 Mahoyo stores its pictures at screen size, so the engine's scale is 1 (Tsukihime's is 1.5); a sprite is its body with its expression drawn over it, placed by the pivot of the game's picture table; the 74 pictures with writing on them keep their four languages stacked, and the renderer shows the block of the language in use. How each of these was read from the game is in [CONTINUAR_AQUI.md](CONTINUAR_AQUI.md).
 
+### Sounds in packs
+
+When `/assets/pack/index.json` is available, the player can load several voices or sound effects with one request. It reads individual files when the index or a pack is unavailable. Run `python web-dev/tools/build_packs.py --check` to verify the files on disk.
+
 ### Opening a particular scene
 
 | | |
@@ -81,7 +85,7 @@ Mahoyo stores its pictures at screen size, so the engine's scale is 1 (Tsukihime
 | `web-research/` | TsukiREbuild's first size research, kept as it was |
 | `docs/frentes/` | The work in progress, one file per front |
 
-Some of `web/app/js` and `web-dev/tools` is still TsukiREbuild's Tsukihime-only code (its flowchart, gallery, opening page, tools); it is kept while the Mahoyo versions are made from it.
+Some of `web/app/js` and `web-dev/tools` is still TsukiREbuild's Tsukihime-only code (its flowchart, gallery, opening page, tools); the shared engine keeps that code available. Mahoyo skips the legacy gallery and flowchart downloads at startup.
 
 ### Making the assets
 
@@ -93,10 +97,21 @@ python -X utf8 web-dev/tools/mahoyo/build.py --jobs 10
 
 Its steps are `switch tables scripts text images ui uiart audio voices movies case sizes layers clean`, and any of them can be named alone. It needs Python 3.11 with Pillow, NumPy and PyAV, the game (`MAHOYO_GAME`), the Portuguese translation's repository (`MAHOYO_PTBR`) and, for the `switch` step, the Nintendo Switch release's update with the keys to read it (`MAHOYO_SWITCH`): the motion tracks and colour presets are kept in the Switch build's executable, where the PC build keeps them encrypted.
 
+### Testing
+
+```sh
+node --test web-dev/tests/*.test.mjs web-dev/tests/mahoyo/*.test.mjs
+python -B web-dev/tests/mahoyo/test_build_packs.py
+```
+
+The Node suite includes static checks for the image and audio references in all local scripts. Those checks skip a checkout where the local assets are absent. The Python test uses synthetic audio bytes to check pack integrity and repair.
+
+Run `python web-dev/tools/dev_server.py 8707` from the repository and open `http://127.0.0.1:8707/smoketest.html?lang=en` in a WebGL2 browser for the smoke test. It runs each script from its default entry, takes the first choice, and stops at the end or the first jump to another script. The JSON report includes counts and the first location of each problem. Actual image decoding, sound playback, and alternate paths are outside this run.
+
 ## Credits
 
 - **The game.** *WITCH ON THE HOLY NIGHT* and all of its story, art, music and voices belong to TYPE-MOON, Aniplex and the other rights holders. This project is unofficial and non-commercial, and is not affiliated with or endorsed by them.
 - **Engine.** [TsukiREbuild](https://github.com/waifwu/TsukiREbuild), the Tsukihime remake's port, which this repository starts from.
 - **Portuguese text.** The Brazilian Portuguese fan translation by GMR VN Translations (`gitlab.com/GMR_VN_Translations/mahoyo-pt-br`): its lines, interface art and pictures.
-- **Reading the game's files.** `web-dev/tools/mahoyo_tools`, a library for the Steam release's archives, pictures and fonts (see its README).
+- **Reading the game's files.** Tools by loicfrance for the Steam release's archives, pictures and fonts. [mahoyo_tools](https://github.com/loicfrance/mahoyo_tools).
 - **Fonts.** Gelasio and the other faces in `web/app/fonts/`, each with its licence beside it.

@@ -4,8 +4,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { ROW, NOTE_ROW, cells, firstWord, lastWord, injectorBreaks, reflow, reflowNote, choiceText, wrapContext, DELIBERATE } from "../../web/app/js/reflow.js";
-import { titleSize } from "../../web/app/js/flowchart-model.js";
+import { ROW, NOTE_ROW, cells, firstWord, lastWord, injectorBreaks, reflow, reflowNote, choiceText, wrapContext, DELIBERATE } from "../../../web/app/js/reflow.js";
+import { titleSize } from "../../../web/app/js/flowchart-model.js";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); } };
 
@@ -107,13 +107,13 @@ test("wrapContext follows the injector: pages and unglued lines start at 0, MSAD
 });
 
 test("the story box and the backlog get the reflowed text (VM.parseMessage)", async () => {
-  const { VM } = await import("../../web/app/js/vm.js");
+  const { VM } = await import("../../../web/app/js/vm.js");
   const text = { pageParts: [], typing: false, intro: false, addBreak() {} };
   const vm = new VM({ gfx: {}, audio: {}, text });
   const row = "About how the attic had been our secret hideout. How I";
   vm.lines = [`${row}\ncame to hate it.`, "Good evening.", `\nAnd you?`, "' Should just\n   the opportunity."];
   vm.script = { name: "T", ops: [["MSG", "$000000"], ["MSG", "$000001@n"], ["MSAD", "$000002"], ["SELR", "0", "$000003"]], labels: {} };
-  const { SOFT, plain } = await import("../../web/app/js/textbox.js");
+  const { SOFT, plain } = await import("../../../web/app/js/textbox.js");
   assert.equal(vm.parseMessage("$000000").text, `${row}${SOFT}came to hate it.`);   // the injector's break: a space that is no letter (N2-122)
   assert.equal(plain(vm.parseMessage("$000000").text), `${row} came to hate it.`);
   assert.equal(vm.parseMessage("$000002").text, "\nAnd you?");     // "Good evening." left room: deliberate
@@ -138,7 +138,7 @@ test("a choice is one row: the patch's break goes, and a hanging second row's in
   assert.equal(choiceText(" Should just carefully admire her since I have\n   the opportunity."), " Should just carefully admire her since I have the opportunity.");
   assert.equal(choiceText(" Nothing; saying the wrong thing would only make things\nworse."), " Nothing; saying the wrong thing would only make things worse.");
   assert.equal(choiceText(" Return to the mansion."), " Return to the mansion.");
-  const { VM } = await import("../../web/app/js/vm.js");
+  const { VM } = await import("../../../web/app/js/vm.js");
   const vm = new VM({ gfx: {}, audio: {}, text: { pageParts: [], typing: false, intro: false, addBreak() {} } });
   vm.system = { messages: { 1434: "1.", 1435: "2." } };
   vm.choices = [{ value: 0, text: " Stay.", locked: false }, { value: 1, text: " Should just\n   the opportunity.", locked: false }];
@@ -161,7 +161,7 @@ test("a choice row draws the patch's italic letters as italics, in the row and i
   globalThis.requestAnimationFrame = () => 0;
   globalThis.addEventListener = globalThis.removeEventListener = () => {};
   try {
-    const { UI } = await import("../../web/app/js/ui.js");
+    const { UI } = await import("../../../web/app/js/ui.js");
     UI.prototype.choices.call({ text: { rows: () => ({ pitch: 74, next: 148, used: 0 }), speed: 30 }, vm: { textSpeed: 30 }, sound() {} }, [{ label: "5. She \ue064\ue06f\ue065\ue073 have it.", locked: false }]);
     const row = box.children.find((c) => c.className === "choice");
     const glow = row.children.find((c) => c.className === "choice-glow");
@@ -181,17 +181,17 @@ test("a flowchart title stays on its row: only one wider than the 400 px box is 
 });
 
 test("the flowchart's cards are in Helvetica and the gallery's text in Inter, from the port's own copy of the font", () => {
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   assert.match(css, /--flow-font: Helvetica,/);
   assert.match(css, /--gallery-font: Inter,/);
   // the flowchart's and gallery's rules keep the host fonts (the balloon text alone uses the game's third face, N2-21)
   for (const m of css.matchAll(/^\.(fc|gl)-[^{]*\{[^}]*\}/gm)) assert.doesNotMatch(m[0], /SeuratPro|TsukuMin|Tsuki Flow|Tsuki Mincho/);
   assert.doesNotMatch(css.match(/^\.fc-page[^\n]*/m)[0], /Seurat/);
   const file = /font-family: "Inter"; src: url\("([^"]+)"\)/.exec(css)?.[1];
-  assert.ok(file && existsSync(new URL(`../../web/app/${file}`, import.meta.url)), file);
+  assert.ok(file && existsSync(new URL(`../../../web/app/${file}`, import.meta.url)), file);
 });
 
-const flowUrl = new URL("../../web/assets/flowchart.json", import.meta.url);
+const flowUrl = new URL("../../../web/assets/flowchart.json", import.meta.url);
 test("the flowchart's notes: 1,404 of their 1,473 breaks go, and nothing else in them changes", () => {
   if (!existsSync(flowUrl)) return;   // generated files stay local
   const notes = new Map();
@@ -206,8 +206,8 @@ test("the flowchart's notes: 1,404 of their 1,473 breaks go, and nothing else in
   assert.deepEqual([notes.size, all, all - kept, kept], [495, 1473, 1404, 69]);
 });
 
-const textUrl = new URL("../../web/assets/text.json", import.meta.url);
-const indexUrl = new URL("../../web/assets/scripts/index.json", import.meta.url);
+const textUrl = new URL("../../../web/assets/text.json", import.meta.url);
+const indexUrl = new URL("../../../web/assets/scripts/index.json", import.meta.url);
 
 test("the four choices with a break are the last row of their menus and come out on one row", () => {
   if (!existsSync(textUrl)) return;   // generated files stay local
@@ -225,7 +225,7 @@ test("the patch's text: 32,408 of its 33,121 breaks go, 713 stay; known lines be
   const names = JSON.parse(readFileSync(indexUrl, "utf8")).names;
   const ctx = new Map();
   names.forEach((_, i) => {
-    const s = JSON.parse(readFileSync(new URL(`../../web/assets/scripts/${i}.json`, import.meta.url), "utf8"));
+    const s = JSON.parse(readFileSync(new URL(`../../../web/assets/scripts/${i}.json`, import.meta.url), "utf8"));
     for (const [id, c] of wrapContext(s, lines)) if (!ctx.has(id)) ctx.set(id, c);
   });
   const out = (id) => { const c = ctx.get(id) ?? { start: 0, next: null }; return reflow(lines[id], c.start, c.next, id); };

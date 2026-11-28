@@ -7,14 +7,14 @@ import { readFileSync } from "node:fs";
 const store = (init = {}) => ({ s: { ...init }, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = String(v); } });
 globalThis.localStorage = store();
 globalThis.sessionStorage = store();
-const H = await import("../../web/app/js/home.js");
-const W = await import("../../web/app/js/welcome.js");
-const U = await import("../../web/app/js/update.js");
-const { tr, trBlock, localize } = await import("../../web/app/js/sitewords.js");
-const { SITE_JA, SITE_ZH, SITE_PT, SAME } = await import("../../web/app/js/sitewords-table.js");
-const { SITE_RU } = await import("../../web/app/js/sitewords-ru.js");
-const { deviceLang, langOf, uiLangOf, chosenLang } = await import("../../web/app/js/lang.js");
-const read = (rel) => readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
+const H = await import("../../../web/app/js/home.js");
+const W = await import("../../../web/app/js/welcome.js");
+const U = await import("../../../web/app/js/update.js");
+const { tr, trBlock, localize } = await import("../../../web/app/js/sitewords.js");
+const { SITE_JA, SITE_ZH, SITE_PT, SAME } = await import("../../../web/app/js/sitewords-table.js");
+const { SITE_RU } = await import("../../../web/app/js/sitewords-ru.js");
+const { deviceLang, langOf, uiLangOf, chosenLang } = await import("../../../web/app/js/lang.js");
+const read = (rel) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
 
 // Every string the page can show, by walking its tables (the site's and the apps').
 function pageStrings() {
@@ -72,7 +72,7 @@ test("a question in the game's Yes / No window stays within its rows in Japanese
 });
 
 test("the hint bar in Portuguese: a word for every entry, and the mouse's part of each", async () => {
-  const { HINTS, HINTS_PT, KEYS_PT } = await import("../../web/app/js/ui.js");
+  const { HINTS, HINTS_PT, KEYS_PT } = await import("../../../web/app/js/ui.js");
   assert.deepEqual(Object.keys(HINTS_PT).sort(), Object.keys(HINTS).sort());
   const mouse = new Set(Object.values(HINTS).flat().filter((k) => /[a-z]/.test(k) && !/^(Enter|Esc|Tab|Home|Page Up \/ Down|V)$/.test(k)));
   assert.deepEqual([...mouse].sort(), Object.keys(KEYS_PT).sort(), "every mouse word has its Portuguese; key names stay");

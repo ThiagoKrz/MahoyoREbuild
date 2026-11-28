@@ -3,10 +3,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { crand, crandBetween, crandSeed, crandState, crandUnit } from "../../web/app/js/random.js";
-import { advanceRandom, carrySway, effectOffset, layerShiftPixels, makeEffect, rebaseEffect, swayCycle } from "../../web/app/js/effects.js";
-import { linesSample, startLines, stopLines } from "../../web/app/js/screenfx.js";
-import { AnimationClock } from "../../web/app/js/animation.js";
+import { crand, crandBetween, crandSeed, crandState, crandUnit } from "../../../web/app/js/random.js";
+import { advanceRandom, carrySway, effectOffset, layerShiftPixels, makeEffect, rebaseEffect, swayCycle } from "../../../web/app/js/effects.js";
+import { linesSample, startLines, stopLines } from "../../../web/app/js/screenfx.js";
+import { AnimationClock } from "../../../web/app/js/animation.js";
 
 const F = 1000 / 60;
 const at = (f) => f * F + 0.01;
@@ -178,7 +178,7 @@ test("a sway saved before item 120 (sorted ends, periods in ms) still runs", () 
 });
 
 test("the machine: a rewind carries a running sway's cycle; the frame loop's step leaves nothing for the samples to draw", async () => {
-  const { VM } = await import("../../web/app/js/vm.js");
+  const { VM } = await import("../../../web/app/js/vm.js");
   const node = { innerHTML: "", style: { top: "" } };
   globalThis.document = { getElementById: () => node };
   const text = { pageParts: [], typing: false, intro: false, clear() { this.pageParts = []; }, setIntro() {}, setOpen() {}, closeNow() {}, closeQuick() {},
@@ -226,7 +226,7 @@ test("the machine: a rewind carries a running sway's cycle; the frame loop's ste
 });
 
 test("the story's speed-line presets have no range of one value (the game would divide by its span)", () => {
-  const file = new URL("../../web/assets/effects.json", import.meta.url);
+  const file = new URL("../../../web/assets/effects.json", import.meta.url);
   if (!existsSync(file)) return;
   const rows = Object.values(JSON.parse(readFileSync(file)).focusLines).flat();
   for (const p of rows) { assert.notEqual(p[3], p[4]); assert.ok(p[5] < p[6]); }

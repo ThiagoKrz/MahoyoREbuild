@@ -2,11 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { TOUCH } from "../../web/app/js/touch.js";
+import { TOUCH } from "../../../web/app/js/touch.js";
 
-const { homeDue, TABS, ABOUT, PLAY, SAVE, NONE, NONE_LINE, GITHUB, APK, DESKTOP } = await import("../../web/app/js/home.js");
-const { SECTIONS } = await import("../../web/app/js/welcome.js");
-const source = (name) => readFileSync(new URL(`../../web/app/${name}`, import.meta.url), "utf8");
+const { homeDue, TABS, ABOUT, PLAY, SAVE, NONE, NONE_LINE, GITHUB, APK, DESKTOP } = await import("../../../web/app/js/home.js");
+const { SECTIONS } = await import("../../../web/app/js/welcome.js");
+const source = (name) => readFileSync(new URL(`../../../web/app/${name}`, import.meta.url), "utf8");
 const q = (s) => new URLSearchParams(s);
 const blocks = (k) => TABS[k].sections.flatMap((s) => s.blocks);
 
@@ -106,7 +106,7 @@ test("on a phone held upright the opening page has a layout of its own and no ro
 });
 
 test("PLAY ONLINE opens on the hardware acceleration notice, with each browser's setting, only where acceleration is off or can't be told to be on", async () => {
-  const { TABS, PLAY, GPU_NOTICE, SOFTWARE_GL, HIDDEN_GL } = await import("../../web/app/js/home.js");
+  const { TABS, PLAY, GPU_NOTICE, SOFTWARE_GL, HIDDEN_GL } = await import("../../../web/app/js/home.js");
   const h = source("js/home.js");
   assert.deepEqual(TABS[PLAY].sections[0].blocks[0], ["gpu"]);
   assert.match(GPU_NOTICE.head, /hardware acceleration/);
@@ -122,7 +122,7 @@ test("PLAY ONLINE opens on the hardware acceleration notice, with each browser's
 });
 
 test("with no WebGL 2 at all the page says so, with how to turn it on, instead of staying black", async () => {
-  const { NO_GL, GPU_NOTICE } = await import("../../web/app/js/home.js");
+  const { NO_GL, GPU_NOTICE } = await import("../../../web/app/js/home.js");
   const main = source("js/main.js");
   assert.match(NO_GL.head, /WebGL 2/);
   assert.deepEqual(NO_GL.rows.slice(0, GPU_NOTICE.rows.length), GPU_NOTICE.rows, "each browser's setting first");

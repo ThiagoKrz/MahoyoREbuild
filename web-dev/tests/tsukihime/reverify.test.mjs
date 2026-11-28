@@ -7,13 +7,13 @@ import { existsSync, readFileSync } from "node:fs";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } };
 
-const asset = (p) => new URL(`../../web/assets/${p}`, import.meta.url);
+const asset = (p) => new URL(`../../../web/assets/${p}`, import.meta.url);
 const readAsset = (p) => JSON.parse(readFileSync(asset(p), "utf8"));
 
-const { VM } = await import("../../web/app/js/vm.js");
-const { Audio } = await import("../../web/app/js/audio.js");
-const { withContext } = await import("./fake-audio.mjs");
-const { effectAlive } = await import("../../web/app/js/effects.js");
+const { VM } = await import("../../../web/app/js/vm.js");
+const { Audio } = await import("../../../web/app/js/audio.js");
+const { withContext } = await import("../fake-audio.mjs");
+const { effectAlive } = await import("../../../web/app/js/effects.js");
 
 // A script machine with stand-ins for drawing, text and sound.
 function machine(extra = {}) {
@@ -264,7 +264,7 @@ test("S34: a restored point shows its layers' tweens at their targets", async ()
 
 // ---- N2-210: a panel's frame ----------------------------------------------------------------------------------------
 test("N2-210: an unturned panel's frame has a solid outer half and the picture stops at its inner edge (0x34a70 with a target)", async () => {
-  const { clipGeometry } = await import("../../web/app/js/transform.js");
+  const { clipGeometry } = await import("../../../web/app/js/transform.js");
   // 01_00_ARC01_2 op 287: a black frame 84 wide, the panel from x 784 to 1876 and past the screen up and down
   const g = clipGeometry({ rect: [784, -231, 1092, 1581], border: 84, rot: 0, frame: 1 });
   assert.equal(g.band.solid, true);
@@ -273,18 +273,18 @@ test("N2-210: an unturned panel's frame has a solid outer half and the picture s
   // a turned panel's band is the blob's pieces, placed as 0x34a70's turned branch has them (TODO item 111, priority1.test.mjs); style 7 draws no frame
   assert.equal(clipGeometry({ rect: [100, 100, 400, 300], border: 20, rot: 1500, frame: 2 }).band.solid, false);
   assert.equal(clipGeometry({ rect: [100, 100, 400, 300], border: 20, rot: 0, frame: 7 }).band, null);
-  const src = readFileSync(new URL("../../web/app/js/renderer.js", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../../web/app/js/renderer.js", import.meta.url), "utf8");
   assert.match(src, /bandOn == 1 && \(p\.x < bandInner\.x/);                         // FS_LAYER leaves the picture out under it
   assert.match(src, /if \(solid == 0\) a = turnedBand\(p - outer\.xy, outer\.zw, b\) \* maskFade\(p\);\n  else if \(dx < b \|\| dy < b\) a = maskFade\(p\)/);   // FS_FRAME: the frame's colour at the mask's level
 });
 
 // ---- N2-211: a panel group's edge -------------------------------------------------------------------------------------
 test("N2-211: a panel group with an edge width fades once, as one picture, so an opaque picture leaves none of its owner in the fade", async () => {
-  const { groupNeedsBuffer } = await import("../../web/app/js/transform.js");
+  const { groupNeedsBuffer } = await import("../../../web/app/js/transform.js");
   // 02_00_ARC02_1B op 1264: a green owner with a picture linked over it, edge width 15, at full alpha as well
   assert.equal(groupNeedsBuffer(1, 0, 15), true);
   assert.equal(groupNeedsBuffer(1, 0, 0), false);
-  const src = readFileSync(new URL("../../web/app/js/renderer.js", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../../web/app/js/renderer.js", import.meta.url), "utf8");
   // inside the buffer the layers keep the rectangle but not the fade, the band keeps its solid outer half, then the mask goes over all of it
   assert.match(src, /if \(edgeless && at\.clip\) at\.clip = \{ \.\.\.at\.clip, border: 0 \};/);
   assert.match(src, /this\.drawFrame\(clip, 1, true\);\s+this\.fadeGroupEdge\(clip\);/);
@@ -294,7 +294,7 @@ test("N2-211: a panel group with an edge width fades once, as one picture, so an
 
 // ---- N2-5, N2-6: panel clips and groups ------------------------------------------------------------------------------
 test("N2-5: an offset 1920 x 1080 clip cuts the picture; the panel runs of the draw task (0x3bba0)", async () => {
-  const { place, panelRuns, groupOpacity, groupRelative } = await import("../../web/app/js/transform.js");
+  const { place, panelRuns, groupOpacity, groupRelative } = await import("../../../web/app/js/transform.js");
   const a = { id: 1, image: "x", parent: -1, link: -1, clip: [300, 150, 1920, 1080], border: 0, scale: 1000 };
   const placed = place([a], new Map([[a, { x: 240, y: 136, zx: 1000, zy: 1000, rot: 0, alpha: 255 }]]), () => [1280, 720]);
   assert.deepEqual(placed.get(a).clip.rect, [300, 150, 1920, 1080]);   // the picture shows only inside it
@@ -320,7 +320,7 @@ test("N2-5: an offset 1920 x 1080 clip cuts the picture; the panel runs of the d
 });
 
 test("A blur number is a softness that follows the picture's size class, measured on the game's pre-blurred files", async () => {
-  const { blurSigma } = await import("../../web/app/js/transform.js");
+  const { blurSigma } = await import("../../../web/app/js/transform.js");
   assert.equal(blurSigma("VRV_S_28_05_A00", 0), 0);
   assert.equal(blurSigma("VRV_S_28_05_A00", -3), 0);
   const close = (a, b) => assert.ok(Math.abs(a - b) < 0.05, `${a} vs ${b}`);
@@ -332,7 +332,7 @@ test("A blur number is a softness that follows the picture's size class, measure
 });
 
 test("Item 10: which arrangements of linked layers go through the group machine (0x3bba0)", async () => {
-  const { panelRuns, groupModes, plainGroups } = await import("../../web/app/js/transform.js");
+  const { panelRuns, groupModes, plainGroups } = await import("../../../web/app/js/transform.js");
   const L = (id, z, link = -1, clip = null) => ({ id, z, link, ready: {}, clip });
   const C = [200, 100, 1200, 800];
   const owner = L(2, 20, -1, C), child = L(3, 30, 2), below = L(5, 15, 2), other = L(4, 25), bg = L(1, 10);
@@ -358,7 +358,7 @@ test("Item 10: which arrangements of linked layers go through the group machine 
 });
 
 test("A panel group whose first layer has a blend shader goes through a buffer at any alpha (0xa2c30 / 0x37ea0)", async () => {
-  const { groupCoverage, groupNeedsBuffer } = await import("../../web/app/js/transform.js");
+  const { groupCoverage, groupNeedsBuffer } = await import("../../../web/app/js/transform.js");
   // 02_00_ARC02_1: layer 23 pulses 255 -> 0 with ps_lighten: at full alpha too, the group reaches the scene only through
   // that blend (drawn directly, its opaque room and subtracted lines went black on the scene's own room)
   assert.equal(groupNeedsBuffer(1, 37), true);
@@ -373,7 +373,7 @@ test("A panel group whose first layer has a blend shader goes through a buffer a
 });
 
 test("The display curve and the working space: pictures round-trip, and a later blended layer of a group takes the first alpha", () => {
-  const src = readFileSync(new URL("../../web/app/js/renderer.js", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../../web/app/js/renderer.js", import.meta.url), "utf8");
   // the last pass (138dd8be4ccf62ce) and the bake it undoes
   assert.match(src, /srgb\(pow\(max\(c\.rgb, vec3\(0\.0\)\), vec3\(2\.2\)\)\)/);
   assert.match(src, /return pow\(max\(l, vec3\(0\.0\)\), vec3\(1\.0 \/ 2\.2\)\)/);
@@ -392,7 +392,7 @@ test("The display curve and the working space: pictures round-trip, and a later 
 
 // ---- N2-7, N2-11, N2-12, N2-95, N2-99 --------------------------------------------------------------------------------
 test("N2-7: the size class comes with digits in the prefix (table +0x46), and the one record that does not say it in the name", async () => {
-  const { sizeClass } = await import("../../web/app/js/transform.js");
+  const { sizeClass } = await import("../../../web/app/js/transform.js");
   assert.equal(sizeClass("Z20_L_10_00_N00"), 0.5);
   assert.equal(sizeClass("Y00_M_00_00_N00"), 0.25);
   assert.equal(sizeClass("Z01_S_10_00_N00"), 0.125);
@@ -432,7 +432,7 @@ test("N2-11: a blurred picture name missing from the table leaves the layer empt
 
 // ---- N2-13: a blurred layer's STPV pivot --------------------------------------------------------------------------------
 test("N2-13: STPV on a blurred picture adds the table pivot of the blurred entry less the base entry's (0x639a0)", async () => {
-  const { pivotOf } = await import("../../web/app/js/transform.js");
+  const { pivotOf } = await import("../../../web/app/js/transform.js");
   const base = [2560, 1440, 1], blurred = [2576, 1456, 1];   // IMG0342 and IMG0342_04_04: 8 stored pixels of margin each side
   const l = { image: "img0342", pivot: [191, 124] };
   const [px, py] = pivotOf(l, blurred, base);
@@ -475,7 +475,7 @@ test("N2-15: the effect is baked at the commit that changes the picture; STEC's 
 // ---- N2-16, N2-17, N2-97: the wipe and the haze ------------------------------------------------------------------------
 test("N2-16 / N2-97 / N2-17: STTR's rule slot is shared with FADS, a rule-0 FADS empties it, and the layer shader takes the no-panel paths", async () => {
   const vm = machine();
-  const src = readFileSync(new URL("../../web/app/js/renderer.js", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../../web/app/js/renderer.js", import.meta.url), "utf8");
   // the rule, in a panel or not, and the wipe's coverage: at no panel the rule alone, not multiplied by the alpha (0xa6e90)
   assert.match(src, /o = maskOn == 1 && ruleWhole == 1 \? c : c \* alpha/);
   assert.match(src, /ruleWhole, at\.clip \? 0 : 1/);
@@ -500,7 +500,7 @@ test("N2-16 / N2-97 / N2-17: STTR's rule slot is shared with FADS, a rule-0 FADS
 
 // ---- SHOK: N2-86, N2-87, N2-88, N2-89, N2-90, N2-109, N2-98 -----------------------------------------------------------------
 test("N2-86 / N2-87 / N2-88 / N2-89: SHOK's period and frames as 0x2ee70 / 0x2ef30 have them", async () => {
-  const { makeEffect, effectOffset, effectAlive, impactPixels } = await import("../../web/app/js/effects.js");
+  const { makeEffect, effectOffset, effectAlive, impactPixels } = await import("../../../web/app/js/effects.js");
   const F = 1000 / 60;
   // 80 ms x 10: period 4.8 frames, 48 frames in all; the shape read from a native run (y 12: 38.6 px at full level)
   const e = makeEffect("impact", [0, 12, 80, 10], 0);
@@ -524,7 +524,7 @@ test("N2-86 / N2-87 / N2-88 / N2-89: SHOK's period and frames as 0x2ee70 / 0x2ef
 });
 
 test("N2-90 / N2-109: a restore ends a shake, and SHAF ends a running one but not a pending one (0x5baf0, 0x2e560)", async () => {
-  const { makeEffect } = await import("../../web/app/js/effects.js");
+  const { makeEffect } = await import("../../../web/app/js/effects.js");
   const vm = machine();
   vm.gfx.shake = makeEffect("impact", [0, 12, 80, 10], vm.now());
   vm.op_SHAF();
@@ -546,7 +546,7 @@ test("N2-90 / N2-109: a restore ends a shake, and SHAF ends a running one but no
 
 // ---- N2-91: tweens ---------------------------------------------------------------------------------------------------
 test("N2-91: a tween lasts ceil(4096 / step) frames (the integer step 4096 / (ms x 60 / 1000))", async () => {
-  const { Value } = await import("../../web/app/js/animation.js");
+  const { Value } = await import("../../../web/app/js/animation.js");
   const v = new Value(0);
   const frames = (ms) => { v.to(0, 255, ms, 0, 0); return Math.round(v.ms / (1000 / 60)); };
   assert.equal(frames(3000), 187);
@@ -564,7 +564,7 @@ test("N2-91: a tween lasts ceil(4096 / step) frames (the integer step 4096 / (ms
 
 // ---- N2-92, N2-93 (see screenfx test), sway ----------------------------------------------------------------------------
 test("N2-92: shake and sway use the layer's own offset; V10: sway has a new period and amplitude each cycle and one random sign", async () => {
-  const { slotShift, effectOffset, makeEffect } = await import("../../web/app/js/effects.js");
+  const { slotShift, effectOffset, makeEffect } = await import("../../../web/app/js/effects.js");
   const shake = makeEffect("shake", [0, 15, 100, -1], 0);
   const parent = { id: 1, parent: -1, link: -1, effects: { oscillation: shake } };
   const child = { id: 2, parent: 1, link: -1, effects: { oscillation: makeEffect("shake", [5, 0, 100, -1], 0) } };
@@ -585,7 +585,7 @@ test("N2-92: shake and sway use the layer's own offset; V10: sway has a new peri
 
 // ---- N2-100, N2-101 (see screenfx test), N2-107, N2-14, N2-108: restores and new stories ----------------------------------
 test("N2-14 / N2-108 / N2-100 / N2-107: a new story clears the speed lines and the split; a restore restarts them", async () => {
-  const { startLines, startSplit, splitSample } = await import("../../web/app/js/screenfx.js");
+  const { startLines, startSplit, splitSample } = await import("../../../web/app/js/screenfx.js");
   const vm = machine();
   vm.gfx.lines = startLines(20, 0);
   vm.gfx.split = startSplit(0, 3, 0);
@@ -614,7 +614,7 @@ test("N2-14 / N2-108 / N2-100 / N2-107: a new story clears the speed lines and t
 });
 
 test("N2-106: a preset change while the split is on takes its strength at the next 6-frame step (0x2e280, 0x2f910)", async () => {
-  const { startSplit, splitSample } = await import("../../web/app/js/screenfx.js");
+  const { startSplit, splitSample } = await import("../../../web/app/js/screenfx.js");
   const F = 1000 / 60;
   const a = startSplit(0, 11, 0);                 // strength 3.1 (default)
   const b = startSplit(0, 12, 10 * F, a);         // 2.5: the change comes at frame 10
@@ -642,7 +642,7 @@ test("N2-102: SQK2 -1 skips layers 0 and 1 that are only staged, and gives the r
 
 // ---- N2-103 / N2-104: the spline ---------------------------------------------------------------------------------------
 test("N2-104: a run of held keys joins one point in the raw values, and the last key adds a point unless equal to the one before or a hold", async () => {
-  const { Motion } = await import("../../web/app/js/animation.js");
+  const { Motion } = await import("../../../web/app/js/animation.js");
   const H = -32767, R = -100001;
   const frame = (t, x, mode) => [t, 0, mode, x, H, H, R, H, H, H, H];
   // y: 0, 100, then holds, 0: raw values 0, 100, H, H, 0 - the holds are one point (the middle one), so the points are 0, 100, 100?, 0:
@@ -656,8 +656,8 @@ test("N2-104: a run of held keys joins one point in the raw values, and the last
 
 // ---- N2-8, N2-9, N2-96, N2-10, N2-113, N2-105: indicators and bars -----------------------------------------------------------
 test("N2-8 / N2-9 / N2-96 / N2-10 / N2-113 / N2-105: the mode icons, the popup's speed and origin, and the mode panel's closing curve", () => {
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   // >> solid while skipping, 0.6 only stopped at unread text; >>| only in a scene skip's countdown
   assert.match(css, /#mode-skip\.on \{ opacity: 1; \}/);
   assert.match(css, /#mode-skip\.on\.paused \{ opacity: 0; filter: opacity\(\.6\); \}/);   // 0.6 of a level that falls: it fades out there
@@ -681,7 +681,7 @@ test("N2-8 / N2-9 / N2-96 / N2-10 / N2-113 / N2-105: the mode icons, the popup's
 // ---- V10 / V15: STCL stops the motion; the split over a transition -------------------------------------------------------
 test("V10: STCL stops the layer's track first; what it last wrote stays (0x625c0)", async () => {
   const vm = machine();
-  const { Motion } = await import("../../web/app/js/animation.js");
+  const { Motion } = await import("../../../web/app/js/animation.js");
   vm.op_STCH("30", "img2473");
   const l = vm.layerFor(30);
   l.motion = new Motion(23707, { duration: 1000, loop: 1, frames: [[0, 0, 0, 100, 40, 255, 0, 1000, 1000, 0, 0]], flags: null }, {}, vm.now() - 100);
@@ -692,7 +692,7 @@ test("V10: STCL stops the layer's track first; what it last wrote stays (0x625c0
 });
 
 test("V15: during a transition the split goes over both pictures, in present() and not in the scene (0x2fc50, task order)", () => {
-  const src = readFileSync(new URL("../../web/app/js/renderer.js", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../../web/app/js/renderer.js", import.meta.url), "utf8");
   assert.match(src, /if \(!this\.fade && !this\.noSplit\) this\.drawSplit\(now\)/);
   assert.match(src, /this\.splitLastLevel/);
   assert.match(src, /last \+ k \* \(sp\.level - last\)/);
@@ -725,11 +725,11 @@ function textDom() {
   globalThis.document = { getElementById: (id) => els[id] || null, createElement: (t) => new El(t), createTextNode: (t) => { const n = new El("#text"); n.textContent = t; return n; } };
   return els;
 }
-const textbox = await import("../../web/app/js/textbox.js");
+const textbox = await import("../../../web/app/js/textbox.js");
 const near = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
 
 test("N2-18: turning skip on shows no notice (0x3b430: no caller passes the Skip row, the toggles make no call)", () => {
-  assert.doesNotMatch(readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8"), /popup\("skip"\)/);
+  assert.doesNotMatch(readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8"), /popup\("skip"\)/);
 });
 
 test("N2-19: the copy stops at the first @e or @n, so @k@e@n waits for its voice and no click (0x6e1dc-0x6e294)", () => {
@@ -751,7 +751,7 @@ test("N2-20: @g sets the rest of the text in the second face, the patch's italic
 });
 
 test("N2-21: balloon text is in the game's third face (0xbdc2c code 0x18), the story window's stays the story font", () => {
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   assert.match(css, /@font-face \{ font-family: "SeuratPro"; src: url\("\/assets\/fonts\/SeuratPro-M\.otf"\)/);
   assert.match(css, /#text\.balloon \{ font-family: "SeuratPro", var\(--story-font\); \}/);
 });
@@ -837,7 +837,7 @@ test("N2-122: a break the port takes out is a space on screen and no letter of t
 });
 
 test("N2-111: the page mark's last cell repeats the one before it (table 0x5730a0 entry 104), the line mark's strip is plain", () => {
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   assert.match(css, /#click-mark\.page \{[^}]*animation-name: markpage, markin/);
   assert.match(css, /@keyframes markpage \{[^\n]*100% \{ background-position: -4338\.36px 0; \}/);
 });
@@ -915,11 +915,11 @@ test("N2-84, N2-77: a rewind or Quick Jump types the line again (0x5baf0): lette
 });
 
 test("N2-80, corrected by TODO item 51: choice rows always type at the read text's speed (native runs: config +0x10 whatever the lines were)", () => {
-  assert.match(readFileSync(new URL("../../web/app/js/ui.js", import.meta.url), "utf8"), /ChoiceFx\.perFrame\(this\.vm\.readSpeed\)/);
+  assert.match(readFileSync(new URL("../../../web/app/js/ui.js", import.meta.url), "utf8"), /ChoiceFx\.perFrame\(this\.vm\.readSpeed\)/);
 });
 
 test("N2-82: a held advance key does nothing further (the press edge, input +0x10)", () => {
-  assert.match(readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8"), /case "advance":\n\s*\/\/[^\n]*\n\s*if \(e\.repeat \|\| choosing\(\)\) return true;/);
+  assert.match(readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8"), /case "advance":\n\s*\/\/[^\n]*\n\s*if \(e\.repeat \|\| choosing\(\)\) return true;/);
 });
 
 test("N2-83: the end of an instant run takes the page's earlier lines to their dim level (0x802c0)", () => {
@@ -1095,7 +1095,7 @@ test("N2-2: RDAS is passed over in a replay from the gallery's flowchart (0x79b7
   await vm.op_RDAS("5");
   await vm.sceneSkip;
   assert.equal(asked, 2);
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   assert.match(main, /vm\.replaySource = replay \? replayFrom : null/);
 });
 
@@ -1123,7 +1123,7 @@ test("N2-79: Replay Voice's target is the last VPLY or VPL2, whatever clicks and
   await vm.restore(restoreBase({ vars: { F823: 2 }, voice: "C" }), { rewind: true, retype: false });
   assert.equal(vm.lastVoice, "C");
   vm.stop();
-  const ui = readFileSync(new URL("../../web/app/js/ui.js", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../../../web/app/js/ui.js", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /Replay voice", fn: \(\) => E\.replayVoice\(\), can/);   // the game never greys the button out
 });
 
@@ -1183,7 +1183,7 @@ test("N2-81: the fast-forward key held cuts the voice each frame under \"Voices 
   vm.fastForwardHeld = false;
   vm.voiceHeldCut();
   assert.equal(stopped, 1);
-  assert.match(readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8"), /vm\.voiceHeldCut\(\)/);
+  assert.match(readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8"), /vm\.voiceHeldCut\(\)/);
 });
 
 test("N2-81: a VCWT passed while skipping, the skip that ends a line's own voice wait, and a press while skipping stop the voice whatever the setting or F1123; skipping past another wait does not (0x804b8, 0x80670, 0x80734)", async () => {
@@ -1308,10 +1308,10 @@ test("the Ciel-sensei corners keep every line break of their own: the game shows
 });
 
 // ---- the dialog boxes: the system's Yes / No window, SELS / SELA, notices, the press rules ---------------------------------
-const uifx = await import("../../web/app/js/uifx.js");
-const { UI } = await import("../../web/app/js/ui.js");
-const { markSaved } = await import("../../web/app/js/vm.js");
-const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+const uifx = await import("../../../web/app/js/uifx.js");
+const { UI } = await import("../../../web/app/js/ui.js");
+const { markSaved } = await import("../../../web/app/js/vm.js");
+const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
 
 // A small DOM with the system window layer and a UI whose windows step by hand.
 function windowRig() {
@@ -1462,13 +1462,13 @@ test("Redesign 126 (in place of N2-159): the game's tap windows (0xad4e0) stay a
   f = reader.up(2000000 + 300 * FRAME);
   assert.deepEqual([f.tap, f.long], [false, false]);
   // the screens no longer ask it
-  const ui = readFileSync(new URL("../../web/app/js/ui.js", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../../../web/app/js/ui.js", import.meta.url), "utf8");
   assert.doesNotMatch(ui, /TouchPress|tapped\(|lastTouch/);
   assert.doesNotMatch(ui, /tap: "long"/);
   // the Back button (0x4a410) is not drawn any more: a right click or Esc goes back, as the hint bars say
-  for (const file of ["js/ui.js", "js/gallery.js", "js/flowchart.js", "style.css"]) assert.doesNotMatch(readFileSync(new URL(`../../web/app/${file}`, import.meta.url), "utf8"), /setBack|backBtn|backbtn|back_btn/, file);
+  for (const file of ["js/ui.js", "js/gallery.js", "js/flowchart.js", "style.css"]) assert.doesNotMatch(readFileSync(new URL(`../../../web/app/${file}`, import.meta.url), "utf8"), /setBack|backBtn|backbtn|back_btn/, file);
   // and a left press of the mouse draws the game's touch ring again, as a touch does
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   assert.match(main, /const touchFx = new TouchFx\(\$\("touchfx"\)\);\naddEventListener\("pointerdown", \(e\) => \{\n  if \(e\.button !== 0 \|\| document\.documentElement\.classList\.contains\("upright"\)\) return;/);
 });
 
@@ -1651,7 +1651,7 @@ test("N2-31: Return to Title waits behind the Auto Save popup; A or a tap hurrie
   busy = false;
   await p;
   assert.equal(r.ui.keyFn, null);
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   assert.match(main, /const wrote = fromStory \? autosave\(\) : false;/);
   assert.match(main, /if \(wrote\) await ui\.waitForPopup\(popupBusy, popupHurry\);/);
   delete globalThis.addEventListener;
@@ -1660,12 +1660,12 @@ test("N2-31: Return to Title waits behind the Auto Save popup; A or a tap hurrie
 });
 
 test("N2-131: the popup sits under the menus and the mode panel, over the covers (task 0xe at priority 82, 0x3b4b0)", () => {
-  const html = readFileSync(new URL("../../web/app/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../../../web/app/index.html", import.meta.url), "utf8");
   assert.ok(html.indexOf('id="popup"') < html.indexOf('id="ui"'), "before the screens");
   assert.ok(html.indexOf('id="popup"') > html.indexOf('id="note"'), "after the story's text");
   assert.doesNotMatch(css, /#popup \{[^}]*z-index/, "no z-index of its own");
   assert.match(css, /\.modepanel \{[^}]*z-index: 5/);
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   assert.match(main, /insertBefore\(el, \$\("popup"\)\)/, "the skip black under it");
   assert.match(main, /\$\("popup"\)\.before\(el\)/, "and the story black");
 });
@@ -1694,7 +1694,7 @@ test("N2-172: a read scene's RDAS hurries a popup that has come up and waits for
 
 test("N2-37: a manual or automatic save sets F1118 in its record; a save made before this loads as it was and asks as it did (0x52aa0, 0x50fc0)", async () => {
   assert.deepEqual(markSaved({ F1118: 0, F023: 7 }), { F1118: 1, F023: 7 });
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   assert.match(main, /if \(!quick\) s\.vars = markSaved\(p\.vars\);/);
   assert.match(main, /auto: true, vars: markSaved\(p\.vars\)/);
   assert.match(main, /makeSave\(\{ quick: true \}\)/, "the quick save leaves it");
@@ -1723,7 +1723,7 @@ test("N2-37: a manual or automatic save sets F1118 in its record; a save made be
 });
 
 test("N2-46: Default on Yes changes the values in place: the config keeps its level and its page (0x2c810 case 8)", () => {
-  const ui = readFileSync(new URL("../../web/app/js/ui.js", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../../../web/app/js/ui.js", import.meta.url), "utf8");
   assert.match(ui, /\(restoreKeys\) => \{ restoreKeys\(\); this\.env\.resetSettings\(\); build\(\); restore\(\); \}/);
   assert.doesNotMatch(ui, /resetSettings\(\); this\.config\(TABS\[C\.page\], fromTitle\)/);
   if (!existsSync(asset("system.json"))) return;
@@ -1966,7 +1966,7 @@ test("N2-208: an instant run gives the skip flags back as it found them (0x802c0
 });
 
 test("N2-208, N2-209, N2-28: the skip toggle and the fast-forward key are the game's: read every frame, put aside by a movie, and the menu turns the toggle off", () => {
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   // the toggle comes back after a movie (0x402a0, 0x40a00), the key by itself
   assert.match(main, /const modes = opts\.story \? \{ skip: vm\.skipToggle, auto: vm\.auto \} : null;/);
   assert.match(main, /if \(modes\.skip\) \{ vm\.skipToggle = true; vm\.skip = true;/);
@@ -1979,15 +1979,15 @@ test("N2-208, N2-209, N2-28: the skip toggle and the fast-forward key are the ga
   // the system menu turns the toggle off (0x40ed0 at 0x421ac), from the key and the right click
   assert.match(main, /function systemMenu\(row = null\) \{\n  setSkip\(false\);\n  ui\.system\(/);
   assert.equal([...main.matchAll(/ui\.system\(/g)].length, 1);
-  const html = readFileSync(new URL("../../web/app/index.html", import.meta.url), "utf8");
+  const html = readFileSync(new URL("../../../web/app/index.html", import.meta.url), "utf8");
   for (const id of ["mode-skip", "mode-back", "mode-auto"]) assert.ok(html.indexOf(`id="${id}"`) < html.indexOf('id="ui"'), `${id} under the screens (priority 82, 0x3b5f0)`);
-  const style = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const style = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   assert.doesNotMatch(style, /#mode-skip \{[^}]*z-index/);
   assert.doesNotMatch(style, /#mode-back \{[^}]*z-index/);
 });
 
 test("N2-26 / N2-27: a replay from the gallery's flowchart goes through ARCHIVE and JUMP00 .. JUMPQA, which pick the scene and set what it reads", async () => {
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   assert.match(main, /replayScene\(node\?\.jump, \(\) => galleryFlowchart\(node\?\.flag\)\)/);
   assert.match(main, /vm\.setVar\("G008", jump\);\n  startAt\(vm\.index\.jump\[3000\], undefined, \{ replay: true, then \}\);/);
   if (!existsSync(asset("scripts/index.json"))) return;
@@ -2021,9 +2021,9 @@ test("N2-26 / N2-27: a replay from the gallery's flowchart goes through ARCHIVE 
 });
 
 test("N2-98: a transition's old picture is redrawn from the frame last shown, not the live layers, which the commands before the FADS have changed (0x4b740; 05_01_CIEL05_4B ops 951-971)", async () => {
-  const { Renderer } = await import("../../web/app/js/renderer.js");
-  const { Value } = await import("../../web/app/js/animation.js");
-  const { makeEffect } = await import("../../web/app/js/effects.js");
+  const { Renderer } = await import("../../../web/app/js/renderer.js");
+  const { Value } = await import("../../../web/app/js/animation.js");
+  const { makeEffect } = await import("../../../web/app/js/effects.js");
   const gl = new Proxy({}, { get: () => () => {} });
   const r = Object.create(Renderer.prototype);
   Object.assign(r, { gl, scene: { fbo: 1 }, prev: { fbo: 2 }, layerProg: { p: 0, u: { back: 0 } }, backTex: { tex: 0 }, images: null, held: false, split: null, lines: null });
@@ -2118,7 +2118,7 @@ test("N2-30: Save and Load fade in over 42 frames and out over 21, taking no key
   r.step(1);
   assert.equal(r.ui.screen, "system");
   assert.equal(r.ui.menuBusy, false);
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   for (const piece of [".slot img", ".slotdigits", ".slottitle", ".slotscene", ".saveinfo"]) assert.ok(css.includes(`.savefx.save-out ${piece}`), piece);
   for (const piece of [".savea", ".slotbg", ".slot img", ".slotdigits .sp", ".slottitle", ".slotscene", ".saveinfo .sp", ".savenote", ".scrollbar", ".helpbar .hint", ".slotlabel", ".slotempty"]) assert.ok(css.includes(`.savefx ${piece}`), `each piece at the level: ${piece}`);
   r.done();
@@ -2262,7 +2262,7 @@ test("N2-41: a new fade on a layer takes over from the one before (the press's b
 });
 
 test("N2-32: Return to Title closes the text window from the press, fades the menu over 30 frames, then cuts the music and only then goes to black (0x4cea0 case 4, states 0x12, 0x15, 0x5f200)", async () => {
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   const body = main.slice(main.indexOf("async function toTitle"), main.indexOf("// The flowchart's jump to a scene"));
   const at = (t) => { const i = body.indexOf(t); assert.ok(i >= 0, t); return i; };
   assert.ok(at("text.closeWindow()") < at("await new Promise((next) => leave(next))"));
@@ -2290,8 +2290,8 @@ test("N2-32: Return to Title closes the text window from the press, fades the me
 });
 
 test("N2-32: the text window closes by itself at its own rate; a screen beside the column closes first (0x38d40, 0x5912ec)", async () => {
-  const { TextBox } = await import("../../web/app/js/textbox.js").catch(() => ({}));
-  const src = readFileSync(new URL("../../web/app/js/textbox.js", import.meta.url), "utf8");
+  const { TextBox } = await import("../../../web/app/js/textbox.js").catch(() => ({}));
+  const src = readFileSync(new URL("../../../web/app/js/textbox.js", import.meta.url), "utf8");
   assert.match(src, /closeWindow\(\) \{\s*this\.open = false;\s*this\.fastClose = false;\s*\}/, "panelAlpha left alone, so tick() takes it down at WINDOW_RATE");
   void TextBox;
   const r = menuRig({ slots: 2 });
@@ -2363,7 +2363,7 @@ test("The FlowChart not yet available takes the same fades: the notice shows ove
 });
 
 test("N2-132: the bands follow their own timer at their own alpha, whatever the menu's level; closing keeps them in place (0x4b880, 0x49630)", async () => {
-  const { MENU_BANDS, MenuBgFade, bandAt, MENU_FADE } = await import("../../web/app/js/uifx.js");
+  const { MENU_BANDS, MenuBgFade, bandAt, MENU_FADE } = await import("../../../web/app/js/uifx.js");
   const r = menuRig();
   r.ui.system();
   assert.ok(r.seen.bg instanceof MenuBgFade, "the menu runs on the session's background fade");
@@ -2539,7 +2539,7 @@ test("Player's report: the config and the save screen lie over the system menu's
 
 // ---- TODO items 11 and 12 (2026-11-09): the rendering functions never re-read, and the fixes compared with native frames ---------
 test("Item 11 (0x62a40): STCP's depth waits for the next commit on a picture already on screen; a staged one and a save take the state", async () => {
-  const { drawn } = await import("../../web/app/js/renderer.js");
+  const { drawn } = await import("../../../web/app/js/renderer.js");
   const vm = machine();
   vm.op_STCH("3", "img0001", "100", "60", "1000", "255", "30");
   await vm.commit();
@@ -2565,7 +2565,7 @@ test("Item 11 (0x62a40): STCP's depth waits for the next commit on a picture alr
 });
 
 test("Item 11 (0x37f50): SOXY's offset is in screen pixels, for the layer itself only", async () => {
-  const { place } = await import("../../web/app/js/transform.js");
+  const { place } = await import("../../../web/app/js/transform.js");
   const layer = (id, extra = {}) => ({ id, image: "img0001", parent: -1, link: -1, pivot: null, clip: null, border: 0, clipRot: 0, absolute: false, offset: null, scale: 1000, ...extra });
   const st = (x, y) => ({ x, y, zx: 1000, zy: 1000, rot: 0, alpha: 255 });
   const info = () => [1280, 720];
@@ -2585,8 +2585,8 @@ test("Item 11 (0x37f50): SOXY's offset is in screen pixels, for the layer itself
 });
 
 test("Item 11 (0xa0a90, 0x3bba0, 0x391a0): no mipmaps on pictures, the speed lines after the split, the choice glow blurred", () => {
-  const src = readFileSync(new URL("../../web/app/js/renderer.js", import.meta.url), "utf8");
-  const css = readFileSync(new URL("../../web/app/style.css", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../../web/app/js/renderer.js", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../../../web/app/style.css", import.meta.url), "utf8");
   // a picture drawn smaller than stored is sampled bilinearly from the full picture (a native frame of IMG2472 at a quarter size)
   const load = src.slice(src.indexOf("  load(name) {"), src.indexOf("  evict(all = false) {"));   // (the texture itself is made in upload, between the two)
   assert.match(load, /TEXTURE_MIN_FILTER, gl\.LINEAR\)/);

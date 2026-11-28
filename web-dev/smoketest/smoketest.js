@@ -1,53 +1,107 @@
-// smoketest.js - runs every script at full speed without pictures or sound, to find errors. Open /smoketest.html.
+// Runs the Mahoyo interpreter on a single path from the default entry of each script.
+// Use tests/mahoyo/assets.test.mjs to check asset references in branches this run never takes.
 import { FlowProgress } from "./flowchart-model.js";
 import { Unlocks } from "./unlocks.js";
 
-export async function run(vm, gfx, log) {
-  gfx.load = () => Promise.resolve({ tex: null, w: 2, h: 2, nw: 2, nh: 2 });
-  // Running every script must not count as the player having read them: progress stays in memory (the read marks too:
-  // like the game, text passed while skipping is marked read).
-  vm.saveGlobals = () => {};
-  vm.saveRead = () => {};
-  vm.saveReadSoon = () => {};
-  vm.readBlocks = new Uint8Array(vm.readBlocks.length);
+const STEP_LIMIT = 200_000;
+
+export async function run(vm, log) {
+  // Neither initialization nor the run should write to the player's saved progress.
+  vm.saveGlobals = vm.saveRead = vm.saveReadSoon = () => {};
   vm.flow = new FlowProgress(null);
   vm.unlocks = new Unlocks(null);
-  if (vm.gallery) vm.unlocks.install(vm.gallery);
-  if (vm.flowChart) vm.flow.install(vm.flowChart);
-  vm.skip = true;
-  vm.skipPaced = false;
-  vm.onChoice = async (list) => { vm.__choices = (vm.__choices || 0) + 1; return 0; };
   vm.audio.ctx = null;
-  const problems = {};
-  const note = (k, v) => { (problems[k] = problems[k] || new Set()).add(v); };
-  const ow = console.warn; console.warn = (...a) => { note("warn", a.join(" ").slice(0, 80)); };
-  const oe = console.error; console.error = (...a) => { note("error", a.map(String).join(" ").slice(0, 120)); };
-  const names = vm.index.names;
-  const stats = { scripts: 0, ops: 0, loops: 0 };
-  const seen = new Set();
-  for (let i = 0; i < names.length; i++) {
-    stats.scripts++;
-    vm.layers.clear(); vm.pending.clear(); vm.removed.clear();
-    vm.vars = { F026: 1 };
-    await vm.enter(i);
-    let steps = 0;
-    const start = vm.script;
-    while (vm.script === start && vm.pc < vm.script.ops.length && steps < 200000) {
-      const op = vm.script.ops[vm.pc++];
-      steps++;
-      const fn = vm[`op_${op[0]}`];
-      if (!fn) { note("unknown op", op[0]); continue; }
-      try {
-        const r = fn.apply(vm, op.slice(1));
-        if (r && r.then) await r;
-      } catch (e) { note("error", `${names[i]} ${op[0]} ${e.message}`.slice(0, 120)); }
+  vm.gfx.load = async () => ({ tex: null, w: 2, h: 2, nw: 2, nh: 2 });
+
+  const stats = { scripts: 0, ops: 0, choices: 0, loops: 0, fetchRetries: 0 };
+  const problems = {
+    unknown: Object.create(null), warnings: Object.create(null), errors: Object.create(null), retries: Object.create(null),
+  };
+  let script = "init", pc = null;
+  const note = (kind, message) => {
+    const group = problems[kind], entry = group[message];
+    if (entry) entry.count++;
+    else group[message] = { script, pc, count: 1 };
+  };
+  const warn = console.warn, error = console.error;
+  console.warn = (...a) => note("warnings", a.map(String).join(" "));
+  console.error = (...a) => note("errors", a.map(String).join(" "));
+  vm.warn = (op) => note("warnings", `not implemented: ${op}`);
+  vm.onChoice = async () => { stats.choices++; return 0; };
+  // A brief localhost connection reset can reject fetch before any HTTP response. Retry only asset GETs,
+  // leaving HTTP responses, JSON parsing and interpreter errors to their normal reporting.
+  const fetchOnce = globalThis.fetch;
+  globalThis.fetch = async (resource, options) => {
+    try { return await fetchOnce(resource, options); }
+    catch (e) {
+      if (!(e instanceof TypeError) || typeof resource !== "string" || !resource.startsWith("/assets/") || (options?.method && options.method !== "GET")) throw e;
+      stats.fetchRetries++;
+      note("retries", resource);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return fetchOnce(resource, options);
     }
-    stats.ops += steps;
-    if (steps >= 200000) { stats.loops++; note("endless", names[i]); }
-    if (i % 50 === 0) log(`${i} / ${names.length}`);
+  };
+  try {
+    await vm.init();
+    for (const [index, name] of vm.index.names.entries()) {
+      script = name;
+      pc = null;
+      try {
+        vm.stop();
+        vm.clearAnimations();
+        vm.vars = {};
+        vm.globals = {};
+        vm.read?.fill(0);
+        vm.readBlocks.fill(0);
+        vm.nextScript = null;
+        vm.nextLabel = "";
+        vm.selRows = [];
+        vm.layers.clear();
+        vm.pending.clear();
+        vm.removed.clear();
+        vm.ghosts.clear();
+        vm.trail = [];
+        vm.savePoint = null;
+        vm.startPoint = null;
+        vm.scenePoints = [];
+        vm.text.clear();
+        vm.text.pagePending = false;
+        vm.skip = vm.forceSkip = true;
+        vm.skipPaced = false;
+        await vm.enter(index);
+        const start = vm.script;
+        stats.scripts++;
+        for (const [i, [op]] of start.ops.entries()) {
+          if (typeof vm[`op_${op}`] !== "function") { pc = i; note("unknown", op); }
+        }
+        let steps = 0;
+        while (vm.script === start && vm.pc < start.ops.length && steps < STEP_LIMIT) {
+          pc = vm.pc++;
+          const [op, ...args] = start.ops[pc];
+          steps++;
+          const fn = vm[`op_${op}`];
+          if (fn) {
+            try { await fn.apply(vm, args); }
+            catch (e) { note("errors", `${op}: ${e.message}`); }
+          }
+        }
+        stats.ops += steps;
+        if (steps === STEP_LIMIT && vm.script === start && vm.pc < start.ops.length) {
+          stats.loops++;
+          note("errors", `instruction limit reached in ${name}`);
+        }
+      } catch (e) {
+        note("errors", e.message);
+      }
+      if ((index + 1) % 10 === 0) {
+        log(`${index + 1} / ${vm.index.names.length}`);
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      }
+    }
+  } finally {
+    globalThis.fetch = fetchOnce;
+    console.warn = warn;
+    console.error = error;
   }
-  console.warn = ow; console.error = oe;
-  const out = { stats, choices: vm.__choices };
-  for (const [k, v] of Object.entries(problems)) out[k] = [...v].slice(0, 40);
-  return out;
+  return { stats, ...problems };
 }
