@@ -24,6 +24,7 @@ import io
 import json
 import multiprocessing as mp
 import os
+import re
 import shutil
 import struct
 import sys
@@ -499,8 +500,30 @@ def _ui_job(job):
         return name, None, repr(e)[:200]
 
 
+# The rest of data00000's interface (the Extras: Archive, CGmode with its th_img thumbnails, Soundmode, tea time, WIK, the balloons;
+# the title after the ending; the other popups): every picture there that is not a story picture (chapter titles, help pages), a
+# border, a text window or a Chinese one, so the screens still to be made find their sheets in ui/ (atlas.json).
+UI_SKIP = re.compile(r"^(\d|[a-d]-|alphagradation|txtwindow|rule_)|_help|_(zc|zt)$")
+
+
+def ui_more(idx):
+    lang, one = set(), set()
+    for stem, (path, _, _, _) in idx.items():
+        if not path.endswith("data00000.hfa") or UI_SKIP.search(stem):
+            continue
+        m = re.match(r"^(.*)_(en|ja)$", stem)
+        if m:
+            lang.add(m.group(1))
+        else:
+            one.add(stem)
+    return sorted(lang - set(UI_LANG)), sorted(one - set(UI_ONE) - {f"{b}_{l}" for b in UI_LANG for l in ("en", "ja")})
+
+
 def step_uiart(jobs_n):
     idx = hfa_index()
+    more_lang, more_one = ui_more(idx)
+    UI_LANG.extend(more_lang)
+    UI_ONE.extend(more_one)
     jobs = []
     for base in UI_LANG:
         for lang in ("en", "ja"):
