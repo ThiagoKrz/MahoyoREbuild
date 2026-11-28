@@ -4,6 +4,7 @@
 import { LANG, asset, chooseLang } from "../lang.js";
 import { renderLogPage } from "../textbox.js";
 import { HOST } from "../apphost.js";
+import { BACKLOG, CONFIG, DialogFx, MENU_FADE, NoticeFx, ScrollBarFx, frameLoop } from "../uifx.js";
 import { store } from "./store.js";
 
 export const QUICK_ZONE = 48;   // the strip at the top of the picture the mouse brings the mode panel down from
@@ -13,7 +14,16 @@ const SUFFIX = JA ? "ja" : "en";
 
 // a voice's speaker (system.json voices, from the file's first letters): the row of face_on / back_cv
 const SPEAKERS = { a1: 0, a4: 1, a3: 2, b7: 3, b1: 4, b5: 5, b6: 6, b4: 7, b3: 8, b2: 9, a2: 10, a5: 11, b8: 12, b9: 13 };
-const speakerOf = (voice) => SPEAKERS[String(voice || "").slice(0, 2).toLowerCase()] ?? 14;
+export const speakerOf = (voice) => SPEAKERS[String(voice || "").slice(0, 2).toLowerCase()] ?? 14;
+// Index of the newest save (highest positive .when) in a list, or -1 if none.
+export function newestSaveIndex(list) {
+  let best = -1, bestWhen = 0;
+  for (let i = 0; i < list.length; i++) {
+    const w = list[i]?.when || 0;
+    if (w > bestWhen) { bestWhen = w; best = i; }
+  }
+  return best;
+}
 
 const WORDS = {
   pt: { loading: "Carregando", quickLoadAsk: "Carregar o salvamento rápido?", saveAsk: "Salvar neste marcador?", overwriteAsk: "Substituir este marcador?",
@@ -43,17 +53,50 @@ export class MahoyoUI {
     this.stack = [];
     this.choosing = false;
     this.env = null;
+    this.archiveHandler = null;
+    this.seenSpeakers = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem("mahoyo.speakers") || "[]");
+      if (Array.isArray(saved)) saved.forEach((k) => { if (Number.isInteger(k)) this.seenSpeakers.add(k); });
+    } catch { /* defaults */ }
     this.atlas = {};
     this.ready = fetch("/assets/ui/atlas.json").then((r) => r.json()).then((a) => { this.atlas = a; this.buildModePanel(); this.marks(); this.preload(); }).catch(() => {});
+  }
+
+  // Hook for Frente 02 (Extras / Archive): register a handler to open the Archive screen from the system menu.
+  setArchiveHandler(fn) { this.archiveHandler = typeof fn === "function" ? fn : null; }
+  openArchive() {
+    const fn = this.archiveHandler || this.env?.archive || this.extras?.archive;
+    if (typeof fn === "function") return fn();
+    this.backlog();
+  }
+  markSpeakerSeen(voice) {
+    const k = typeof voice === "number" ? voice : speakerOf(voice);
+    if (k < 0 || k >= 14 || this.seenSpeakers.has(k)) return;
+    this.seenSpeakers.add(k);
+    try { localStorage.setItem("mahoyo.speakers", JSON.stringify([...this.seenSpeakers])); } catch { /* ignore */ }
+  }
+  syncSeenSpeakers() {
+    for (const r of this.text?.history || []) if (r?.voice) this.markSpeakerSeen(r.voice);
+  }
+  isSpeakerSeen(k) {
+    if (k >= 14) return true;   // "Other" has no silhouette in face2_on/off
+    if (this.env?.cleared?.()) return true;
+    try { if (new URLSearchParams(globalThis.location?.search || "").get("faces") === "all") return true; } catch { /* ignore */ }
+    return this.seenSpeakers.has(k);
   }
 
   // the sheets the screens open with, fetched and decoded ahead (a first opening shows them at once)
   preload() {
     this.kept = [];
-    for (const n of ["menu_window", this.named("menu_btn"), "bg_save", "bg_load", "save_win", "thumb_frame", this.named("save_page_btn"), this.named("title"),
-      "dialog_win", this.named("dialog_btn"), "bg_backlog", "back_win", "back_cv", this.named("back_title"), "conf_frame", this.named("btn_base0"),
-      this.named("conf_title"), "conf_sbar", "conf_sbtn", this.named("panel1"), this.named("panel3"), this.named("panel4"), this.named("btn_base2"),
-      this.named("btn_default"), this.named("popup"), "linebreak_a", "pagebreak_a", "title_bg2", this.named("title_titlelogo_b"), this.named("title_menu")]) {
+    for (const n of ["menu_window", this.named("menu_btn"), this.named("midasi_system"), "bg_save", "bg_load", "save_win", "thumb_frame",
+      this.named("save_page_btn"), this.named("title"), this.named("newsave"), this.named("quick_auto"), this.named("thumbnail"),
+      "dialog_win", this.named("dialog_btn"), this.named("qload_frame"), "autosave_ring", this.named("autosave_text"),
+      "bg_backlog", "back_win", "back_cv", this.named("back_title"), "back_cursor", "scroll_bar",
+      "conf_frame", "conf_band", "conf_line", "conf_sbar", "conf_sbar2", "conf_sbtn", "conf_stxt2", "btn_base3", "face_cursor",
+      this.named("btn_base0"), this.named("conf_title"), this.named("panel1"), this.named("panel3"), this.named("panel4"),
+      this.named("btn_base2"), this.named("btn_default"), this.named("popup"), "linebreak_a", "pagebreak_a",
+      "title_bg2", this.named("title_titlelogo_b"), this.named("title_menu")]) {
       const img = new Image();
       img.src = this.url(n);
       img.decode?.().catch(() => {});
@@ -110,12 +153,23 @@ export class MahoyoUI {
   }
 
   // ---- screens --------------------------------------------------------------------------------------------
-  push(name, node, back = () => this.pop()) {
+  push(name, node, back = () => this.pop(), { fade = 0 } = {}) {
     node.classList.add("m-screen");
     const under = this.stack.at(-1);
     if (under && name !== "dialog") under.el.style.visibility = "hidden";
     this.root.appendChild(node);
-    this.stack.push({ name, el: node, back });
+    const entry = { name, el: node, back };
+    if (fade > 0) {
+      let a = 0;
+      node.style.opacity = "0";
+      const stop = frameLoop((dt) => {
+        a = Math.min(1, a + fade * dt);
+        node.style.opacity = String(a);
+        if (a >= 1) { stop(); entry.fadeStop = null; }
+      });
+      entry.fadeStop = stop;
+    }
+    this.stack.push(entry);
     this.root.style.pointerEvents = "auto";
     this.stage.classList.add("in-ui");
     this.focusFirst(node);
@@ -124,6 +178,7 @@ export class MahoyoUI {
   }
   pop() {
     const s = this.stack.pop();
+    s?.fadeStop?.();
     s?.cleanup?.();
     s?.el.remove();
     if (!this.stack.length) { this.root.style.pointerEvents = "none"; this.stage.classList.remove("in-ui", "menu-blur"); }
@@ -161,21 +216,95 @@ export class MahoyoUI {
     const timer = live ? setInterval(() => { n.textContent = live(); }, 250) : null;
     return { close: () => { clearInterval(timer); n.remove(); } };
   }
+  // The "Saving..." mark while a save is written: autosave_ring turning with autosave_text over its middle, as the boot notice (autosave_img)
+  // draws them. work: a promise (or nothing); the mark stays a second past its end and fades in and out in a quarter of a second.
+  // PALPITE: the place (bottom right) and the turn (once a second, clockwise) are not taken from the engine.
+  saving(work = null) {
+    if (!this.info("autosave_ring")) return work;
+    let s = this.savingEl;
+    if (!s) {
+      s = this.savingEl = el("div", "m-saving");
+      s.append(this.picture("autosave_ring", "m-pic m-saving-ring"), this.picture(this.named("autosave_text"), "m-pic m-saving-text"));
+      this.stage.appendChild(s);   // over the screens (#ui), as the toast is
+    }
+    this.savingCount = (this.savingCount || 0) + 1;
+    s.classList.add("on");
+    const end = () => setTimeout(() => { if (--this.savingCount <= 0) { this.savingCount = 0; s.classList.remove("on"); } }, 1000);
+    Promise.resolve(work).then(end, end);
+    return work;
+  }
+  // The story's notices in the system's frame: 1 system_popup "New book added to Archives.", 2 system_popup2 "New collection added.",
+  // 3 system_popup3 "New collection added at your leisure.". What raises them in the scripts is not known yet (frente 01: one of the X
+  // commands mahoyo/vm.js keeps quiet; frente 02 owns what they unlock): this is only their look. One at a time, each as the Tsukihime
+  // port's notice comes and goes (uifx.js NoticeFx: 0.07 a frame, growing into place, 480 frames up), at the top in the middle (PALPITE).
+  systemPopup(n = 1) {
+    const name = this.named(n > 1 ? `system_popup${n}` : "system_popup"), info = this.info(name);
+    if (!info) return Promise.resolve();
+    this.popups = (this.popups || Promise.resolve()).then(() => new Promise((done) => {
+      const p = place(this.picture(name, "m-pic m-syspop"), 960 - info.size[0] / 2, 96);
+      this.stage.appendChild(p);   // over the screens too
+      const fx = new NoticeFx();
+      const stop = frameLoop((dt) => {
+        fx.step(dt);
+        p.style.opacity = String(fx.t);
+        p.style.transform = `scale(${fx.scale})`;
+        if (fx.closed) { stop(); p.remove(); done(); }
+      });
+    }));
+    return this.popups;
+  }
 
   // ---- questions (dialog_win, dialog_btn: Yes / No) ---------------------------------------------------------------
-  confirm(question, { picture = null } = {}) {
+  // They open and close as the Tsukihime port's system question does (uifx.js DialogFx, the same engine: 0.07 a frame, the window
+  // growing into place, a chosen button held 15 frames, Yes shrinking and No growing as it goes); the answer comes as it starts to go.
+  // picture: a save's thumbnail over the window; quick: in the Quick Jump frame (qload_frame), as the quick load asks.
+  confirm(question, { picture = null, quick = false } = {}) {
     return new Promise((res) => {
       const d = el("div", "m-dialog");
+      const veil = el("div", "m-dialog-veil");
+      d.appendChild(veil);
       const top = picture ? 560 : 372;
-      if (picture) d.appendChild(place(Object.assign(el("img", "m-dialog-thumb"), { src: picture }), 768, top - 250));
+      let pic = null;
+      if (picture && quick && this.info(this.named("qload_frame"))) {
+        pic = place(this.picture(this.named("qload_frame"), "m-pic m-qload"), 800, top - 250);
+        pic.appendChild(Object.assign(el("img", "m-qload-thumb"), { src: picture }));
+      } else if (picture) pic = place(Object.assign(el("img", "m-dialog-thumb"), { src: picture }), 768, top - 250);
+      if (pic) d.appendChild(pic);
       const win = place(this.picture("dialog_win", "m-pic m-dialog-win"), 496, top);
       win.appendChild(el("div", "m-dialog-q", esc(question).replace(/\^|\n/g, "<br>")));
-      const done = (v) => { this.pop(); res(v); };
+      const fx = new DialogFx();
+      let answered = false;
+      const done = (v, pressed = true) => { if (fx.answerWith(v, pressed)) d.style.pointerEvents = "none"; };
       win.appendChild(place(this.button(this.named("dialog_btn"), { normal: [0, 0], focus: [0, 2] }, () => done(true)), 190, 230));
       win.appendChild(place(this.button(this.named("dialog_btn"), { normal: [1, 0], focus: [1, 2] }, () => done(false), { cls: "m-first" }), 564, 230));
       d.appendChild(win);
-      this.push("dialog", d, () => done(false));
+      const show = () => {
+        veil.style.opacity = String(fx.t);
+        win.style.opacity = String(fx.t);
+        win.style.transform = `scale(${fx.scale})`;
+        if (pic) pic.style.opacity = String(fx.t);
+      };
+      show();
+      const stop = frameLoop((dt) => {
+        fx.step(dt);
+        show();
+        if (fx.acting && !answered) { answered = true; this.leave(d); res(fx.answer); }
+        if (fx.closed) { stop(); d.remove(); }
+      });
+      this.push("dialog", d, () => done(false, false));
+      // closed with the screens under it (ui.close) before an answer: No
+      this.stack.at(-1).cleanup = () => { stop(); if (!answered) { answered = true; res(false); } };
     });
+  }
+  // A screen going out by itself (a question fading after its answer): off the stack at once and the screen under it back, its picture
+  // left where it is, over the rest, to its own fade.
+  leave(node) {
+    const i = this.stack.findIndex((s) => s.el === node);
+    if (i < 0) return;
+    this.stack.splice(i, 1);
+    node.style.pointerEvents = "none";
+    if (!this.stack.length) { this.root.style.pointerEvents = "none"; this.stage.classList.remove("in-ui", "menu-blur"); }
+    else { const top = this.stack.at(-1).el; top.style.visibility = ""; this.focusFirst(top); }
   }
   confirmSystem(q, opts) { return this.confirm(q, opts); }
 
@@ -225,12 +354,30 @@ export class MahoyoUI {
     this.audio.start();
     this.close();
     await this.caution();
+    await this.autosaveNotice();
     await this.vm.playMovie?.("logo", {});
     this.title();
   }
   caution() {
     return new Promise((res) => {
       const c = this.picture(this.named("caution"), "m-pic m-full m-fade");
+      let done = false;
+      const go = () => { if (done) return; done = true; c.style.opacity = "0"; setTimeout(() => { this.pop(); res(); }, 500); };
+      c.addEventListener("click", (e) => { e.stopPropagation(); go(); });
+      this.push("caution", c, go);
+      this.stack.at(-1).onKey = () => { go(); return true; };
+      requestAnimationFrame(() => requestAnimationFrame(() => { c.style.opacity = "1"; }));
+      setTimeout(go, 5000);
+    });
+  }
+  // The boot's notice that the game saves by itself (autosave_img: the text with the "Saving..." mark drawn in), after the caution and as
+  // it: in over half a second, up to five seconds or a click, out over half a second. PALPITE: its place in the boot and its times are
+  // the caution's (the engine's are not known).
+  autosaveNotice() {
+    const name = this.named("autosave_img");
+    if (!this.info(name)) return Promise.resolve();
+    return new Promise((res) => {
+      const c = this.picture(name, "m-pic m-full m-fade m-black");
       let done = false;
       const go = () => { if (done) return; done = true; c.style.opacity = "0"; setTimeout(() => { this.pop(); res(); }, 500); };
       c.addEventListener("click", (e) => { e.stopPropagation(); go(); });
@@ -272,57 +419,108 @@ export class MahoyoUI {
   }
 
   // ---- the title ---------------------------------------------------------------------------------------------
-  // The game's own title before the story is finished (the default): title_bg2 (the snow), the dark logo in the middle above the menu, the
-  // dark rows of title_menu (0-5: normal, focused) one under the other in the middle, Continue first, and the cursor (titlecursor_b) on both
-  // sides of the focused row.
+  // The title's two looks. data00000 keeps them as pairs, and each pair is drawn for one background: title_bg1 (Misaki under the clouds,
+  // sepia) with the plain logo, the brown rows of title_menu (0-5: normal brown, focused blue) and the cream cursor (titlecursor_a);
+  // title_bg2 (the snow under the stars) with the white-glow logo (title_titlelogo_b), the light rows (6-11: normal light blue, focused
+  // black with a white glow) and the cyan cursor (titlecursor_b). Which one shows when: the first look until the story is finished, the
+  // second after its staff roll (env.cleared: main.js). PALPITE until the engine's flag is found (frente 01): the pairing comes from the art
+  // (each set only reads on its own background), the order from the names (1 / a / first rows) and from the "no picture" thumbnail
+  // (thumbnail_en, cell 1 0), which is the first look's logo over title_bg1.
+  titleLook() {
+    const forced = new URLSearchParams(location.search).get("title");   // ?title=1 / ?title=2: one look, for testing
+    const second = forced ? forced === "2" : !!this.env.cleared?.();
+    return second
+      ? { bg: "title_bg2", logo: this.named("title_titlelogo_b"), row: 6, cursor: "titlecursor_b", intro: "title1st_b" }
+      : { bg: "title_bg1", logo: this.named("title_titlelogo"), row: 0, cursor: "titlecursor_a", intro: "title1st_w" };
+  }
+  // The rows in title_menu's order (0 Start, 1 Search for bookmark, 2 Continue, 3 Config, 4 Extra, 5 Exit), one under the other in the
+  // middle, 88 px apart as on the sheet; Continue (the newest automatic or quick save) is not available with none, and is focused first when
+  // it is. The cursor (titlecursor_*: 32 frames in two rows of 16) turns on both sides of the focused row, the right one mirrored.
+  // The first title of a visit opens from title1st_w / title1st_b (the logo's line on white / black) fading away. The logo and then the rows
+  // come up as the Tsukihime port's title does them (uifx.js titleLogo / titleRowAlpha, the same engine): the logo at 1/120 a frame, the
+  // rows after it. Mahoyo's own rates are not known (frente 01); a click or a key while they come up brings them up at once.
   async title() {
     this.close();
     this.begun = true;
+    const look = this.titleLook();
     const t = el("div", "m-title");
-    t.appendChild(this.picture("title_bg2", "m-pic m-full m-title-bg"));
-    const L = this.named("title_titlelogo_b"), li = this.info(L);
-    t.appendChild(place(this.picture(L, "m-pic m-title-logo"), 960 - (li ? li.size[0] / 2 : 476), 140));
+    t.appendChild(this.picture(look.bg, "m-pic m-full m-title-bg"));
+    const li = this.info(look.logo);
+    const logo = place(this.picture(look.logo, "m-pic m-title-logo"), 960 - (li ? li.size[0] / 2 : 476), 140);
+    t.appendChild(logo);
     const si = this.info("title_since");
     t.appendChild(place(this.picture("title_since", "m-pic"), 960 - (si ? si.size[0] / 2 : 98), 1014));
     const latest = await this.env.latest();
     const M = this.named("title_menu");
-    // rows of title_menu: 0 Start, 1 Search for bookmark, 2 Continue, 3 Config, 4 Extra, 5 Exit
     const items = [
-      [2, () => { if (latest) this.env.loadSave(latest); }, !latest],
       [0, () => this.env.newGame(), false],
       [1, () => this.saves("load"), false],
+      [2, () => { if (latest) this.env.loadSave(latest); }, !latest],
       [3, () => this.config(), false],
       [4, () => this.languages(), false],
       [5, async () => { if (await this.confirm(this.word("quitAsk"))) window.close(); }, !HOST],
     ];
-    const left = this.sprite("titlecursor_b", 0, 0, "m-sp m-title-cursor");
-    const right = this.sprite("titlecursor_b", 0, 0, "m-sp m-title-cursor m-flip");
-    let frame = 0;
-    const spin = setInterval(() => { frame = (frame + 1) % 32; left.show(frame >> 4, frame & 15); right.show(frame >> 4, frame & 15); }, 45);
-    const first = latest ? 0 : 1;
-    items.forEach(([row, fn, off], i) => {
+    const left = this.sprite(look.cursor, 0, 0, "m-sp m-title-cursor");
+    const right = this.sprite(look.cursor, 0, 0, "m-sp m-title-cursor m-flip");
+    t.append(left, right);
+    const aim = (x, y, w, h) => {
+      left.style.display = right.style.display = "block";
+      place(left, x - 85, y + h / 2 - 40);
+      place(right, x + w + 10, y + h / 2 - 40);
+    };
+    const first = latest ? 2 : 0;
+    const rows = items.map(([n, fn, off], i) => {
+      const row = look.row + n;
       const k = this.cell(M, row, 0) || [0, 0, 200, 60];
-      const x = 960 - k[2] / 2, y = 510 + i * 88 - k[3] / 2;
+      const x = Math.round(960 - k[2] / 2), y = Math.round(510 + i * 88 - k[3] / 2);
       const b = this.button(M, { normal: [row, 0], focus: [row, 1], off: [row, 0] }, fn, { off, cls: i === first ? "m-first" : "" });
-      if (off) b.style.opacity = ".45";
-      place(b, x, y);
-      const aim = () => {
-        left.style.display = right.style.display = "block";
-        place(left, x - 80, y + k[3] / 2 - 40);
-        place(right, x + k[2] + 5, y + k[3] / 2 - 40);
-      };
-
-      t.appendChild(b);
+      b.classList.add("m-title-row");
+      if (off) b.classList.add("m-off");
+      b.addEventListener("focus", () => aim(x, y, k[2], k[3]));
+      if (i === first) aim(x, y, k[2], k[3]);   // where the focus starts (also when the page itself has no focus yet)
+      t.appendChild(place(b, x, y));
+      return b;
     });
+    // the intro (title1st_*), the logo and the rows coming up
+    let intro = null;
+    if (!this.titleShown && this.info(look.intro)) { intro = this.picture(look.intro, "m-pic m-full m-title-intro"); t.appendChild(intro); }
+    this.titleShown = true;
+    let level = 0, white = intro ? 1 : 0, f = 0;
+    const show = () => {
+      if (intro) intro.style.opacity = String(Math.min(1, white));
+      logo.style.opacity = String(level ** 3);
+      const on = (level ** 3);
+      rows.forEach((b, i) => { b.style.opacity = String(on * Math.max(0, Math.min(1, 2 * level - (i + 1) / rows.length)) * (b.off ? 0.45 : 1)); });
+      left.style.opacity = right.style.opacity = String(on);
+    };
+    const hurry = () => { if (level < 1 || white > 0) { white = 0; level = 1; show(); return true; } return false; };
+    const stop = frameLoop((dt) => {
+      f += dt;
+      if (white > 0) white = Math.max(0, white - dt / 60);   // the intro goes in a second
+      else level = Math.min(1, level + dt / 120);
+      show();
+      const cell = Math.floor(f / 2) % 32;   // the cursor: a frame every two (as the click marks)
+      left.show(cell >> 4, cell & 15);
+      right.show(cell >> 4, cell & 15);
+    });
+    show();
+    let hurried = false;   // the click that brought them up does not also choose a row
+    t.addEventListener("pointerdown", (e) => { hurried = hurry(); if (hurried) e.stopPropagation(); }, true);
+    t.addEventListener("click", (e) => { if (hurried) { hurried = false; e.stopPropagation(); } }, true);
 
     this.push("title", t, () => {});
-    this.stack.at(-1).cleanup = () => clearInterval(spin);
+    const top = this.stack.at(-1);
+    top.cleanup = stop;
+    top.onKey = () => hurry();
     this.audio.start();
     this.audio.playBGM(1, { "049": 1 });
   }
 
-  // ---- the system menu (menu_window, menu_btn) -------------------------------------------------------------------
+  // ---- the system menu (menu_window, midasi_system, menu_btn) ------------------------------------------------------
   // rows: 0 Place bookmark, 1 Search for bookmark, 2 Config, 3 System save, 4 Archive, 5 Title, 6 Back, 7 Exit; columns: focused, normal, -, off
+  // System save writes what the whole game keeps (the read text, the global flags, the settings: env.systemSave) under the "Saving..." mark,
+  // not a bookmark (PALPITE from its name and from the Switch's way: frente 01 looks for it in the engine). Archive opens the Archive
+  // through setArchiveHandler / env.archive / extras.archive (frente 02), falling back to the backlog when no Archive screen is hooked yet.
   system(page = null) {
     if (page === "save" || page === 0) { this.saves("save"); return; }
     if (page === "load" || page === 1) { this.saves("load"); return; }
@@ -330,10 +528,13 @@ export class MahoyoUI {
     this.stage.classList.add("menu-blur");
     const m = el("div", "m-system");
     m.appendChild(place(this.picture("menu_window", "m-pic"), 1220, 0));
+    // the heading (midasi_system: SYSTEM over a line), in the window's top, its right end at the buttons' (PALPITE: the place)
+    const H = this.named("midasi_system"), hk = this.cell(H, 0, 0);
+    if (hk) m.appendChild(place(this.picture(H, "m-pic"), 1380 + 432 - (hk[0] + hk[2]), 70));
     const B = this.named("menu_btn");
     const items = [
       [0, () => this.saves("save")], [1, () => this.saves("load")], [2, () => this.config()],
-      [3, () => { this.close(); this.env.quickSave(); }], [4, () => this.backlog()],
+      [3, () => this.saving(this.env.systemSave?.())], [4, () => this.openArchive()],
       [5, async () => { if (await this.confirm(this.word("titleAsk"))) this.env.toTitle(true, { fromStory: true, fade: true }); }],
       [6, () => this.close()],
       [7, async () => { if (await this.confirm(this.word("quitAsk"))) { await this.env.autosave(); window.close(); } }, !HOST],
@@ -342,10 +543,10 @@ export class MahoyoUI {
       const b = this.button(B, { normal: [row, 1], focus: [row, 0], off: [row, 3] }, fn, { off: !!off, cls: i === 0 ? "m-first" : "" });
       m.appendChild(place(b, 1380, row < 6 ? 190 + i * 90 : row === 6 ? 740 : 890));
     });
-    this.push("system", m, () => this.close());
+    this.push("system", m, () => this.close(), { fade: MENU_FADE.open });
   }
 
-  // ---- bookmarks: save / load (bg_save, bg_load, title_en, save_win, thumb_frame, save_page_btn) ------------------------
+  // ---- bookmarks: save / load (bg_save, bg_load, title_en, save_win, thumb_frame, thumbnail, newsave, quick_auto, save_page_btn) ----
   async saves(mode, page = 0) {
     const s = el("div", "m-saves");
     s.appendChild(this.picture(mode === "save" ? "bg_save" : "bg_load", "m-pic m-full"));
@@ -367,22 +568,27 @@ export class MahoyoUI {
       if (p === PAGES) {   // QUICK: the quick save and the automatic saves (shown to load)
         const q = await store.get("quicksave");
         const autos = (await store.get("autosaves")) || [];
-        const rows = [[q, this.word("quick")], ...autos.slice(0, PER_PAGE - 1).map((a) => [a, this.word("auto")])];
-        rows.forEach(([data, label], i) => list.appendChild(this.slotRow(data, label, i, mode === "load" && data ? () => this.loadAsk(data) : null)));
+        const rows = [[q, this.word("quick"), 0], ...autos.slice(0, PER_PAGE - 1).map((a) => [a, this.word("auto"), 1])];
+        const newest = newestSaveIndex(rows.map((r) => r[0]));
+        rows.forEach(([data, label, badge], i) => list.appendChild(this.slotRow(
+          data, label, i, mode === "load" && data ? () => this.loadAsk(data) : null, null, { isNew: i === newest, badge },
+        )));
         this.focusFirst(s);
         return;
       }
+      const all = await Promise.all(Array.from({ length: PAGES * PER_PAGE }, (_, n) => store.get(`slot.${n}`)));
+      const newest = newestSaveIndex(all);
       for (let i = 0; i < PER_PAGE; i++) {
         const n = p * PER_PAGE + i;
-        const data = await store.get(`slot.${n}`);
+        const data = all[n];
         const act = mode === "save" ? () => this.saveTo(n, data, () => show(page)) : data ? () => this.loadAsk(data) : null;
         list.appendChild(this.slotRow(data, String(n + 1).padStart(2, "0"), i, act, data && mode === "save" ? async () => {
           if (await this.confirm(this.word("deleteAsk"))) { await store.del(`slot.${n}`); show(page); }
-        } : null));
+        } : null, { isNew: n === newest }));
       }
       this.focusFirst(s);
     };
-    this.push(mode, s);
+    this.push(mode, s, () => this.pop(), { fade: CONFIG.pageRate });
     this.stack.at(-1).onKey = (e) => {
       if (e.key === "PageDown" || (e.key === "Tab" && !e.shiftKey)) { show((page + 1) % (PAGES + 1)); return true; }
       if (e.key === "PageUp" || (e.key === "Tab" && e.shiftKey)) { show((page + PAGES) % (PAGES + 1)); return true; }
@@ -390,18 +596,38 @@ export class MahoyoUI {
     };
     await show(page);
   }
-  slotRow(data, label, i, act, del = null) {
+  slotRow(data, label, i, act, del = null, { isNew = false, badge = null } = {}) {
     const b = this.button("save_win", { normal: [1, 0], focus: [0, 0] }, () => act?.(), { off: !act, cls: i === 0 ? "m-first" : "" });
     if (!act) b.show(1, 0);
     place(b, 216, 92 + i * 224);
     const frame = place(this.sprite("thumb_frame", 0, data ? 1 : 2), 40, 28);
-    if (data?.thumb) frame.appendChild(Object.assign(el("img", "m-slot-thumb"), { src: data.thumb }));
+    const thumbSheet = this.named("thumbnail");
+    if (data?.thumb) {
+      frame.appendChild(Object.assign(el("img", "m-slot-thumb"), { src: data.thumb }));
+    } else if (this.info(thumbSheet)) {
+      // thumbnail_en/ja: (1, 0) is the title-logo fallback for saves without a screenshot; (0, 0)/(0, 1) is NO DATA.
+      const art = this.sprite(thumbSheet, data ? 1 : 0, 0, "m-sp m-slot-thumb-art");
+      frame.appendChild(art);
+      if (!data) {
+        b.addEventListener("focus", () => art.show(0, 1));
+        b.addEventListener("blur", () => art.show(0, 0));
+      }
+    }
     b.appendChild(frame);
+    if (isNew && this.info(this.named("newsave"))) {
+      b.appendChild(place(this.picture(this.named("newsave"), "m-pic m-slot-new"), 28, 14));
+    }
     const info = el("div", "m-slot-info");
+    const hasBadge = badge !== null && this.info(this.named("quick_auto"));
     if (data) {
       const when = new Date(data.when || 0).toLocaleString(LANG === "pt" ? "pt-BR" : JA ? "ja-JP" : "en-US");
-      info.innerHTML = `<div class="m-slot-n">${esc(label)}<span class="m-slot-date">${esc(when)}</span></div><div class="m-slot-note">${this.render(data.note || "")}</div>`;
-    } else info.innerHTML = `<div class="m-slot-n">${esc(label)}</div><div class="m-slot-note m-empty">${this.word("noData")}</div>`;
+      const head = hasBadge ? `<span class="m-slot-badge-gap"></span>` : esc(label);
+      info.innerHTML = `<div class="m-slot-n">${head}<span class="m-slot-date">${esc(when)}</span></div><div class="m-slot-note">${this.render(data.note || "")}</div>`;
+    } else {
+      const head = hasBadge ? `<span class="m-slot-badge-gap"></span>` : esc(label);
+      info.innerHTML = `<div class="m-slot-n">${head}</div><div class="m-slot-note m-empty">${this.word("noData")}</div>`;
+    }
+    if (hasBadge) info.appendChild(place(this.sprite(this.named("quick_auto"), badge, 0, "m-sp m-slot-badge"), 0, 6));
     b.appendChild(info);
     if (del) {
       const x = el("span", "m-slot-del", "✕");
@@ -414,98 +640,166 @@ export class MahoyoUI {
     const s = this.env.makeSave();
     if (!s) { this.sound("unable"); this.env.toast(this.word("noPoint")); return; }
     if (!(await this.confirm(this.word(old ? "overwriteAsk" : "saveAsk")))) return;
-    await store.set(`slot.${n}`, s);
+    try {
+      const write = store.set(`slot.${n}`, s);
+      this.saving?.(write);
+      await write;
+    } catch (e) {
+      this.sound("unable");
+      this.env.toast(e.message, 4000);
+      return;
+    }
     this.sound("book");
     refresh();
   }
   async loadAsk(data) { if (await this.confirm(this.word("loadAsk"), { picture: data.thumb })) this.env.loadSave(data); }
 
-  // ---- config (conf_frame, the tabs btn_base0, the labels panel1 / panel3 / panel4, sliders conf_sbar + conf_sbtn, switches btn_base1/2/4) ---
-  config(tab = 0) {
+  // ---- config (conf_frame, conf_band, conf_line, btn_base0/1/2/3/4, panel1/3/4, conf_sbar/2, conf_sbtn, conf_stxt*, face*/face2*/face_cursor) ---
+  config(tab = 0, { fade = true } = {}) {
     const st = this.env.settings();
     const c = el("div", "m-config");
     c.appendChild(this.picture("bg_backlog", "m-pic m-full"));
     c.appendChild(place(this.picture(this.named("conf_title"), "m-pic"), 50, 20));
     c.appendChild(place(this.picture("conf_frame", "m-pic"), 50, 116));
+    // conf_band: dark highlight behind the currently focused option row (tabs 0, 2, 3)
+    const band = this.info("conf_band") ? place(this.picture("conf_band", "m-pic m-conf-band"), 84, 232) : null;
+    if (band) c.appendChild(band);
+    const focusBand = (y) => { if (band) { band.style.top = `${y}px`; band.style.opacity = "1"; } };
+    const line = (y) => (this.info("conf_line") ? place(this.picture("conf_line", "m-pic m-conf-line"), 92, y) : el("div"));
     const T = this.named("btn_base0");
     // tabs: Audio Settings, Voice Settings, Text Settings, Control Settings, Control Description
     for (let k = 0; k < 5; k++) {
-      const b = this.button(T, { normal: k === tab ? [3, k] : [0, k], focus: k === tab ? [3, k] : [1, k] }, () => { if (k !== tab) { this.pop(); this.config(k); } },
+      const b = this.button(T, { normal: k === tab ? [3, k] : [0, k], focus: k === tab ? [3, k] : [1, k] }, () => { if (k !== tab) { this.pop(); this.config(k, { fade: false }); } },
         { cls: k === tab ? "m-first" : "" });
       c.appendChild(place(b, 120 + k * 336, 150));
     }
     const label = (sheet, row, y) => { const k = this.cell(sheet, row, 0); return place(this.sprite(sheet, row, 0), 500 - (k ? k[2] : 0), y); };
-    const slider = (y, value, onInput) => {
-      const bar = place(this.sprite("conf_sbar", 0, 0, "m-sp m-slider m-focus"), 660, y);
+    const makeSlider = (x, y, sheet, value, onInput, bandY = null) => {
+      const bar = place(this.sprite(sheet, 0, 0, "m-sp m-slider m-focus"), x, y);
       const knob = this.sprite("conf_sbtn", 1, 0, "m-sp m-knob");
-      const k = this.cell("conf_sbar", 0, 0), w = k ? k[2] : 892;
+      const k = this.cell(sheet, 0, 0), w = k ? k[2] : 892;
       const set = (v) => { value = Math.max(0, Math.min(1, v)); knob.style.left = `${value * w - 32}px`; };
       bar.appendChild(knob);
+      bar.setValue = set;
       set(value);
       const drag = (e) => { const r = bar.getBoundingClientRect(); set((e.clientX - r.left) / r.width); onInput(value); };
-      bar.addEventListener("pointerdown", (e) => { e.stopPropagation(); bar.setPointerCapture(e.pointerId); knob.show(0, 0); drag(e); bar.onpointermove = drag; });
+      bar.addEventListener("pointerdown", (e) => { e.stopPropagation(); bar.setPointerCapture(e.pointerId); knob.show(0, 0); if (bandY !== null) focusBand(bandY); drag(e); bar.onpointermove = drag; });
       bar.addEventListener("pointerup", () => { bar.onpointermove = null; knob.show(1, 0); });
       bar.addEventListener("click", (e) => e.stopPropagation());
       bar.tabIndex = 0;
-      bar.addEventListener("focus", () => knob.show(0, 0));
+      bar.addEventListener("focus", () => { knob.show(0, 0); if (bandY !== null) focusBand(bandY); });
       bar.addEventListener("blur", () => knob.show(1, 0));
       bar.addEventListener("keydown", (e) => {
         if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.stopPropagation(); e.preventDefault(); set(value + (e.key === "ArrowRight" ? 0.05 : -0.05)); onInput(value); }
       });
       return bar;
     };
+    const slider = (y, value, onInput, bandY = y - 46) => makeSlider(660, y, "conf_sbar", value, onInput, bandY);
     const ends = (y, sheet) => [place(this.sprite(this.named(sheet), 1, 0), 530, y + 26), place(this.sprite(this.named(sheet), 1, 1), 1570, y + 26)];
+    const speakers = (y) => (this.info("conf_stxt2")
+      ? [place(this.sprite("conf_stxt2", 0, 0), 612, y + 1), place(this.sprite("conf_stxt2", 0, 1), 1572, y + 1)]
+      : []);
     // a row of switches: sheet btn_baseN, its columns, the one on now, onPick
-    const switches = (y, sheet, cols, current, onPick) => cols.map((col, i) => {
+    const switches = (y, sheet, cols, current, onPick, bandY = y - 16) => cols.map((col, i) => {
       const on = col === current;
-      return place(this.button(this.named(sheet), { normal: on ? [1, col] : [3, col], focus: on ? [0, col] : [2, col] }, () => { onPick(col); this.pop(); this.config(tab); }), 660 + i * 236, y);
+      const b = place(this.button(this.named(sheet), { normal: on ? [1, col] : [3, col], focus: on ? [0, col] : [2, col] }, () => { onPick(col); this.pop(); this.config(tab, { fade: false }); }), 660 + i * 236, y);
+      b.addEventListener("focus", () => focusBand(bandY));
+      return b;
     });
     const v = this.audio.vol;
     if (tab === 0) {
       const P1 = this.named("panel1");
-      c.append(label(P1, 0, 262), slider(270, v.bgm, (x) => this.audio.setVolume("bgm", x)));
-      c.append(label(P1, 1, 352), slider(360, v.voice, (x) => this.audio.setVolume("voice", x)));
-      c.append(label(P1, 2, 442), slider(450, v.se, (x) => this.audio.setVolume("se", x)));
-      c.append(label(P1, 3, 532), slider(540, v.sys, (x) => { this.audio.setVolume("sys", x); this.sound("move"); }));
+      c.append(label(P1, 0, 262), slider(270, v.bgm, (x) => this.audio.setVolume("bgm", x)), ...speakers(270), line(328));
+      c.append(label(P1, 1, 352), slider(360, v.voice, (x) => this.audio.setVolume("voice", x)), ...speakers(360), line(418));
+      c.append(label(P1, 2, 442), slider(450, v.se, (x) => this.audio.setVolume("se", x)), ...speakers(450), line(508));
+      c.append(label(P1, 3, 532), slider(540, v.sys, (x) => { this.audio.setVolume("sys", x); this.sound("move"); }), ...speakers(540), line(598));
       c.append(label(P1, 5, 622), ...switches(608, "btn_base2", [0, 1], st.voiceOn === false ? 1 : 0, (k) => this.env.setSetting("voiceOn", k === 0)));
     } else if (tab === 1) {
-      // the voices by character (face_on / face_off), each on or off
+      // the voices by character: face_on/off for heard characters (or cleared game), face2_on/off ("???") for unseen ones;
+      // face_cursor frames the focused portrait and conf_sbar2 adjusts that character's individual volume.
+      this.syncSeenSpeakers();
+      let activeChar = 0;
+      const cursor = this.info("face_cursor") ? place(this.picture("face_cursor", "m-pic m-face-cursor"), 149, 250) : null;
+      const charSlider = this.info("conf_sbar2")
+        ? makeSlider(806, 824, "conf_sbar2", (v.chars?.[0] ?? 50) / 100, (x) => this.audio.setCharacter(activeChar, { volume: Math.round(x * 100) }))
+        : null;
+      const selectChar = (k, fx, fy) => {
+        activeChar = k;
+        if (cursor) { place(cursor, fx - 1, fy); cursor.style.opacity = "1"; }
+        charSlider?.setValue?.((this.audio.vol.chars?.[k] ?? 50) / 100);
+      };
       for (let k = 0; k < 15; k++) {
-        const on = v.charOn[k] !== false;
-        const b = this.button(this.named(on ? "face_on" : "face_off"), { normal: [Math.floor(k / 3), k % 3] }, () => {
-          this.audio.setCharacter(k, { on: !on }); this.pop(); this.config(1);
+        let on = v.charOn[k] !== false;
+        const known = this.isSpeakerSeen(k);
+        const sheetFor = (state) => this.named(known ? (state ? "face_on" : "face_off") : (state ? "face2_on" : "face2_off"));
+        const fx = 150 + (k % 5) * 330, fy = 250 + Math.floor(k / 5) * 180;
+        const b = this.button(sheetFor(on), { normal: [Math.floor(k / 3), k % 3] }, () => {
+          on = !on;
+          this.audio.setCharacter(k, { on });
+          b.style.backgroundImage = `url("${this.url(sheetFor(on))}")`;
         }, { cls: `m-face${k === 0 ? " m-first" : ""}` });
-        c.appendChild(place(b, 150 + (k % 5) * 330, 260 + Math.floor(k / 5) * 190));
+        b.addEventListener("focus", () => selectChar(k, fx, fy));
+        c.appendChild(place(b, fx, fy));
+      }
+      if (cursor) { c.appendChild(cursor); selectChar(0, 150, 250); }
+      if (charSlider) {
+        c.appendChild(line(792));
+        c.appendChild(charSlider);
+        if (this.info("conf_stxt2")) {
+          c.append(place(this.sprite("conf_stxt2", 0, 0), 758, 825), place(this.sprite("conf_stxt2", 0, 1), 1134, 825));
+        }
       }
     } else if (tab === 2) {
       const P3 = this.named("panel3");
-      c.append(label(P3, 0, 262), slider(270, 1 - st.textSpeed / 100, (x) => { this.env.setSetting("textSpeed", Math.round((1 - x) * 100)); this.env.setSetting("readSpeed", Math.round((1 - x) * 60)); }), ...ends(240, "conf_stxt2"));
-      c.append(label(P3, 1, 362), slider(370, 1 - (st.autoPage - 500) / 9500, (x) => { const ms = Math.round(500 + (1 - x) * 9500); this.env.setSetting("autoPage", ms); this.env.setSetting("autoClick", Math.round(ms * 0.75)); }), ...ends(340, "conf_stxt2"));
-      c.append(label(P3, 2, 462), slider(470, st.windowAlpha ?? 1, (x) => this.env.setSetting("windowAlpha", x)), ...ends(440, "conf_stxt01"));
+      c.append(label(P3, 0, 262), slider(270, 1 - st.textSpeed / 100, (x) => { this.env.setSetting("textSpeed", Math.round((1 - x) * 100)); this.env.setSetting("readSpeed", Math.round((1 - x) * 60)); }), ...ends(240, "conf_stxt2"), line(332));
+      c.append(label(P3, 1, 362), slider(370, 1 - (st.autoPage - 500) / 9500, (x) => { const ms = Math.round(500 + (1 - x) * 9500); this.env.setSetting("autoPage", ms); this.env.setSetting("autoClick", Math.round(ms * 0.75)); }), ...ends(340, "conf_stxt2"), line(432));
+      c.append(label(P3, 2, 462), slider(470, st.windowAlpha ?? 1, (x) => this.env.setSetting("windowAlpha", x)), ...ends(440, "conf_stxt01"), line(532));
       c.append(label(P3, 4, 562));
-      LANG_PLATES.forEach(([code, name], i) => {
-        const b = el("button", `m-langbtn m-focus${code === LANG ? " on" : ""}`, esc(name));
-        b.addEventListener("click", async (e) => { e.stopPropagation(); this.sound("decide"); if (code !== LANG && await this.confirm(this.word("langAsk")) && chooseLang(code)) location.reload(); });
-        c.appendChild(place(b, 660 + i * 236, 552));
-      });
+      // Language selector using btn_base3 (wide plate + left/right arrows) when available, falling back to plain plates
+      const curIdx = Math.max(0, LANG_PLATES.findIndex(([code]) => code === LANG));
+      const pickLang = async (nextIdx) => {
+        const [code] = LANG_PLATES[(nextIdx + LANG_PLATES.length) % LANG_PLATES.length];
+        if (code !== LANG && await this.confirm(this.word("langAsk")) && chooseLang(code)) location.reload();
+      };
+      if (this.info("btn_base3")) {
+        const plate = place(this.button("btn_base3", { normal: [1, 0], focus: [0, 0] }, () => pickLang(curIdx + 1), { cls: "m-langbar" }), 728, 544);
+        plate.appendChild(el("span", "m-langbar-label", esc(LANG_PLATES[curIdx][1])));
+        plate.addEventListener("focus", () => focusBand(528));
+        plate.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowLeft") { e.stopPropagation(); e.preventDefault(); this.sound("decide"); pickLang(curIdx - 1); }
+          else if (e.key === "ArrowRight") { e.stopPropagation(); e.preventDefault(); this.sound("decide"); pickLang(curIdx + 1); }
+        });
+        const prev = place(this.button("btn_base3", { normal: [2, 2], focus: [2, 4] }, () => pickLang(curIdx - 1)), 654, 550);
+        const next = place(this.button("btn_base3", { normal: [2, 3], focus: [2, 5] }, () => pickLang(curIdx + 1)), 1282, 550);
+        prev.addEventListener("focus", () => focusBand(528));
+        next.addEventListener("focus", () => focusBand(528));
+        c.append(prev, plate, next);
+      } else {
+        LANG_PLATES.forEach(([code, name], i) => {
+          const b = el("button", `m-langbtn m-focus${code === LANG ? " on" : ""}`, esc(name));
+          b.addEventListener("focus", () => focusBand(528));
+          b.addEventListener("click", async (e) => { e.stopPropagation(); this.sound("decide"); if (code !== LANG && await this.confirm(this.word("langAsk")) && chooseLang(code)) location.reload(); });
+          c.appendChild(place(b, 660 + i * 236, 552));
+        });
+      }
     } else if (tab === 3) {
       const P4 = this.named("panel4");
       // skip: all text / only what was read (btn_base1: All, Only When Read)
-      c.append(label(P4, 0, 262), ...switches(248, "btn_base1", [0, 1], st.fastForward === "read" ? 1 : 0, (k) => this.env.setSetting("fastForward", k === 1 ? "read" : "full")));
+      c.append(label(P4, 0, 262), ...switches(248, "btn_base1", [0, 1], st.fastForward === "read" ? 1 : 0, (k) => this.env.setSetting("fastForward", k === 1 ? "read" : "full")), line(328));
       // the screen (btn_base4: Fullscreen, Windowed)
-      c.append(label(P4, 1, 352), ...switches(338, "btn_base4", [0, 1], document.fullscreenElement ? 0 : 1, (k) => { if ((k === 0) !== !!document.fullscreenElement) this.env.fullscreen(); }));
+      c.append(label(P4, 1, 352), ...switches(338, "btn_base4", [0, 1], document.fullscreenElement ? 0 : 1, (k) => { if ((k === 0) !== !!document.fullscreenElement) this.env.fullscreen(); }), line(418));
       // a click stops the voice (btn_base2: OFF, ON)
       c.append(label(P4, 2, 442), ...switches(428, "btn_base2", [0, 1], st.voiceStop !== false ? 1 : 0, (k) => this.env.setSetting("voiceStop", k === 1)));
     } else {
       c.appendChild(place(this.picture(this.named("conf_manual1"), "m-pic"), 92, 230));
     }
     const D = this.named("btn_default");
-    if (tab < 4) c.appendChild(place(this.button(D, { normal: [1, 0], focus: [0, 0] }, () => { this.env.resetSettings(); this.pop(); this.config(tab); }), 820, 940));
+    if (tab < 4) c.appendChild(place(this.button(D, { normal: [1, 0], focus: [0, 0] }, () => { this.env.resetSettings(); this.pop(); this.config(tab, { fade: false }); }), 820, 940));
     c.appendChild(place(this.button(this.named("menu_btn"), { normal: [6, 1], focus: [6, 0] }, () => this.pop()), 1430, 950));
-    this.push("config", c);
+    this.push("config", c, () => this.pop(), { fade: fade ? CONFIG.pageRate : 0 });
   }
 
-  // ---- the backlog (bg_backlog, back_title, back_win, back_cv faces as the voice's button) --------------------------------------
+  // ---- the backlog (bg_backlog, back_title, back_win, back_cv faces, back_cursor, scroll_bar) -----------------------------------
   backlog() {
     if (this.screen === "log") return;
     const records = this.text.history.slice(-200);
@@ -513,6 +807,15 @@ export class MahoyoUI {
     b.appendChild(this.picture("bg_backlog", "m-pic m-full"));
     b.appendChild(place(this.picture(this.named("back_title"), "m-pic"), 0, 26));
     const list = place(el("div", "m-log-list"), 80, 116);
+    const cursor = this.info("back_cursor") ? place(this.picture("back_cursor", "m-pic m-log-cursor"), 1784, 190) : null;
+    const aimRow = (row) => {
+      if (!cursor) return;
+      const y = 116 + row.offsetTop - list.scrollTop + 78;
+      if (y < 96 || y > 930) { cursor.style.opacity = "0"; return; }
+      cursor.style.top = `${y}px`;
+      cursor.style.opacity = "1";
+    };
+    let activeRow = null;
     for (const r of records) {
       const row = el("div", "m-log-row");
       const frame = this.sprite("back_win", 0, 0, "m-sp m-log-frame");
@@ -526,14 +829,60 @@ export class MahoyoUI {
         face.addEventListener("click", (e) => { e.stopPropagation(); this.audio.playVoice(r.voice); });
         row.appendChild(face);
       }
-      row.addEventListener("mouseenter", () => frame.show(1, 0));
+      row.addEventListener("mouseenter", () => { frame.show(1, 0); activeRow = row; aimRow(row); });
       row.addEventListener("mouseleave", () => frame.show(0, 0));
       list.appendChild(row);
     }
     b.appendChild(list);
+    if (cursor) b.appendChild(cursor);
+    // Custom Mahoyo scroll_bar (track + thumb eased with uifx.js ScrollBarFx)
+    let stopBar = null;
+    if (this.info("scroll_bar")) {
+      const trackH = 860, thumbH = 152, travel = trackH - thumbH;
+      const bar = place(el("div", "m-scrollbar"), 1852, 116);
+      const rail = this.sprite("scroll_bar", 0, 0, "m-sp m-scrollbar-rail");
+      const thumb = el("div", "m-scrollbar-thumb");
+      thumb.style.backgroundImage = `url("${this.url("scroll_bar")}")`;
+      bar.append(rail, thumb);
+      b.appendChild(bar);
+      const fx = new ScrollBarFx(1);
+      const fracOf = () => {
+        const max = list.scrollHeight - list.clientHeight;
+        return max > 0 ? Math.max(0, Math.min(1, list.scrollTop / max)) : 1;
+      };
+      const syncThumb = (now = false) => fx.set(fracOf(), { now });
+      const paint = () => { thumb.style.top = `${Math.round(fx.shown() * travel)}px`; };
+      stopBar = frameLoop((dt) => { fx.step(dt); paint(); });
+      list.addEventListener("scroll", () => { syncThumb(false); if (activeRow) aimRow(activeRow); }, { passive: true });
+      const dragTo = (e) => {
+        const r = bar.getBoundingClientRect();
+        const u = Math.max(0, Math.min(1, (e.clientY - r.top - (thumbH * r.height) / (2 * trackH)) / (r.height * (travel / trackH))));
+        const max = Math.max(0, list.scrollHeight - list.clientHeight);
+        list.scrollTop = u * max;
+        fx.set(u, { now: true });
+        paint();
+      };
+      bar.addEventListener("pointerdown", (e) => { e.stopPropagation(); bar.setPointerCapture(e.pointerId); dragTo(e); bar.onpointermove = dragTo; });
+      bar.addEventListener("pointerup", () => { bar.onpointermove = null; });
+      bar.addEventListener("click", (e) => e.stopPropagation());
+    }
     b.appendChild(place(this.button(this.named("menu_btn"), { normal: [6, 1], focus: [6, 0] }, () => this.pop(), { cls: "m-first" }), 1500, 986));
-    this.push("log", b, () => this.pop());
-    requestAnimationFrame(() => { list.scrollTop = list.scrollHeight; });
+    this.push("log", b, () => this.pop(), { fade: BACKLOG.rate });
+    const top = this.stack.at(-1);
+    top.cleanup = () => stopBar?.();
+    top.onKey = (e) => {
+      if (e.key === "ArrowUp") { list.scrollTop -= 206; return true; }
+      if (e.key === "ArrowDown") { list.scrollTop += 206; return true; }
+      if (e.key === "PageUp") { list.scrollTop -= 618; return true; }
+      if (e.key === "PageDown") { list.scrollTop += 618; return true; }
+      if (e.key === "Home") { list.scrollTop = 0; return true; }
+      if (e.key === "End") { list.scrollTop = list.scrollHeight; return true; }
+      return false;
+    };
+    requestAnimationFrame(() => {
+      list.scrollTop = list.scrollHeight;
+      if (list.lastElementChild) { activeRow = list.lastElementChild; aimRow(activeRow); }
+    });
     list.addEventListener("wheel", (e) => { if (e.deltaY > 0 && list.scrollTop + list.clientHeight >= list.scrollHeight - 2) { this.pop(); e.preventDefault(); } }, { passive: false });
   }
 

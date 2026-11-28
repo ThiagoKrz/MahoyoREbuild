@@ -18,14 +18,48 @@ function run(mode, fn) {
     if (!d) return null;
     return new Promise((res, rej) => {
       const t = d.transaction(STORE, mode), s = t.objectStore(STORE);
-      const r = fn(s);
+      let r;
       t.oncomplete = () => res(r && "result" in r ? r.result : undefined);
-      t.onerror = () => rej(t.error);
+      t.onabort = () => rej(t.error || Error("The save transaction was interrupted."));
+      try { r = fn(s); } catch (e) { t.abort(); rej(e); }
     });
   });
 }
 
 export const store = {
+  // Read and replace a value in the same transaction. The synchronous callback returns undefined to skip the write.
+  async mutate(key, change) {
+    const d = await db();
+    if (!d) {
+      const write = async () => {
+        const name = `mahoyo.${key}`;
+        const value = change(JSON.parse(localStorage.getItem(name)));
+        if (value === undefined) return false;
+        localStorage.setItem(name, JSON.stringify(value));
+        return true;
+      };
+      const locks = globalThis.navigator?.locks;
+      return locks ? locks.request("mahoyo.save-data", write) : write();
+    }
+    return new Promise((res, rej) => {
+      const t = d.transaction(STORE, "readwrite"), s = t.objectStore(STORE);
+      let written = false, error;
+      t.oncomplete = () => res(written);
+      t.onabort = () => rej(error ?? t.error ?? Error("The save transaction was interrupted."));
+      const read = s.get(key);
+      read.onsuccess = () => {
+        try {
+          const value = change(read.result ?? null);
+          if (value === undefined) return;
+          s.put(value, key);
+          written = true;
+        } catch (e) {
+          error = e;
+          t.abort();
+        }
+      };
+    });
+  },
   async get(key) {
     const d = await db();
     if (!d) { try { return JSON.parse(localStorage.getItem(`mahoyo.${key}`) || "null"); } catch { return null; } }
