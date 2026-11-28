@@ -1,7 +1,7 @@
 // mahoyo/ui.js - the screens of WITCH ON THE HOLY NIGHT around the port's engine, drawn with the game's own interface pictures (data00000:
 // web/assets/ui, Portuguese's own in pt/ui) cut by their cells (ui/atlas.json, web-dev/tools/mahoyo/atlas.py): the title, the system menu,
 // bookmarks (save / load), the config, the backlog, the mode panel (the bar at the top), questions, choices and the notices.
-import { LANG, asset, chooseLang } from "../lang.js";
+import { LANG, ORIG, asset, chooseLang, loadLayeredJson } from "../lang.js";
 import { renderLogPage } from "../textbox.js";
 import { HOST } from "../apphost.js";
 import { BACKLOG, CONFIG, DialogFx, MENU_FADE, NoticeFx, ScrollBarFx, frameLoop } from "../uifx.js";
@@ -10,8 +10,8 @@ import { openExtraMenu, openArchive } from "./extras.js";
 
 export const QUICK_ZONE = 48;   // the strip at the top of the picture the mouse brings the mode panel down from
 const PAGES = 9, PER_PAGE = 4;  // bookmarks: pages 1-9 of four (save_page_btn), and the QUICK page
-const JA = LANG === "ja";
-const SUFFIX = JA ? "ja" : "en";
+// the sheets' language: data00000 names each in the four (_en _ja _zc _zt); Portuguese lays its own over the English (pt/ui)
+const SUFFIX = ["ja", "zc", "zt"].includes(LANG) ? LANG : "en";
 
 // a voice's speaker (system.json voices, from the file's first letters): the row of face_on / back_cv
 const SPEAKERS = { a1: 0, a4: 1, a3: 2, b7: 3, b1: 4, b5: 5, b6: 6, b4: 7, b3: 8, b2: 9, a2: 10, a5: 11, b8: 12, b9: 13 };
@@ -39,8 +39,17 @@ const WORDS = {
     loadAsk: "ロードしますか？", titleAsk: "タイトルへ戻りますか？", quitAsk: "ゲームを終了しますか？", complete: "100%セーブ", completeAsk: "すべてのテキストを既読にし、すべて解放して、クリアデータのしおりを読み込みますか？作成済みのしおりは残ります。", completeDone: "100%セーブを適用しました。", deleteAsk: "削除しますか？",
     noPoint: "まだセーブできません。", noData: "NO DATA", quick: "クイックセーブ", auto: "オートセーブ",
     langAsk: "言語を変更しますか？ ゲームは再読み込みされます。", start: "クリックしてスタート" },
+  // (the port's own words in Chinese, as the others are the port's: the game's questions are pictures, system_popup*_zc/zt)
+  zc: { loading: "Loading", quickLoadAsk: "要读取快速存档吗？", saveAsk: "要保存到这个书签吗？", overwriteAsk: "要覆盖这个书签吗？",
+    loadAsk: "要读取这个书签吗？", titleAsk: "要返回标题画面吗？", quitAsk: "要结束游戏吗？", complete: "100%存档", completeAsk: "将所有文本设为已读、解锁全部内容，并导入通关存档的书签吗？已有的书签会保留。", completeDone: "已应用100%存档。", deleteAsk: "要删除这个书签吗？",
+    noPoint: "现在还无法存档。", noData: "NO DATA", quick: "快速存档", auto: "自动存档",
+    langAsk: "要更改语言吗？游戏将重新载入。", start: "点击开始" },
+  zt: { loading: "Loading", quickLoadAsk: "要讀取快速存檔嗎？", saveAsk: "要儲存到這個書籤嗎？", overwriteAsk: "要覆蓋這個書籤嗎？",
+    loadAsk: "要讀取這個書籤嗎？", titleAsk: "要返回標題畫面嗎？", quitAsk: "要結束遊戲嗎？", complete: "100%存檔", completeAsk: "將所有文本設為已讀、解鎖全部內容，並匯入通關存檔的書籤嗎？已有的書籤會保留。", completeDone: "已套用100%存檔。", deleteAsk: "要刪除這個書籤嗎？",
+    noPoint: "現在還無法存檔。", noData: "NO DATA", quick: "快速存檔", auto: "自動存檔",
+    langAsk: "要變更語言嗎？遊戲將重新載入。", start: "點擊開始" },
 };
-const LANG_PLATES = [["pt", "Português"], ["en", "English"], ["ja", "日本語"]];
+const LANG_PLATES = [["pt", "Português"], ["en", "English"], ["ja", "日本語"], ["zc", "简体中文"], ["zt", "繁體中文"]];
 const SOUNDS = { decide: "ssedecided", cancel: "ssecancelled", move: "ssechoiced", page: "sseturnedpage", unable: "sseunable", book: "ssebookdecided" };
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
@@ -61,7 +70,8 @@ export class MahoyoUI {
       if (Array.isArray(saved)) saved.forEach((k) => { if (Number.isInteger(k)) this.seenSpeakers.add(k); });
     } catch { /* defaults */ }
     this.atlas = {};
-    this.ready = fetch("/assets/ui/atlas.json").then((r) => r.json()).then((a) => { this.atlas = a; this.buildModePanel(); this.marks(); this.preload(); }).catch(() => {});
+    this.ready = loadLayeredJson("ui/atlas.json")
+      .then((atlas) => { this.atlas = atlas; this.buildModePanel(); this.marks(); this.preload(); }).catch(() => {});
   }
 
   // Hook for Frente 02 (Extras / Archive): register a handler to open the Archive screen from the system menu.
@@ -330,7 +340,7 @@ export class MahoyoUI {
   cancelChoice() { this.choiceEl?.remove(); this.choiceEl = null; this.choosing = false; }
   render(s) {
     return esc(String(s || "").replace(/@[a-z]\d?/g, ""))
-      .replace(/&lt;([^|&]+)\|([^&]+)&gt;/g, JA ? "<ruby>$1<rt>$2</rt></ruby>" : "$1").replace(/\^/g, " ");
+      .replace(/&lt;([^|&]+)\|([^&]+)&gt;/g, ORIG ? "<ruby>$1<rt>$2</rt></ruby>" : "$1").replace(/\^/g, " ");   // (the Chinese have rubies too)
   }
 
   // ---- start: the language (the first time), the caution, the logo ------------------------------------------------------
@@ -622,7 +632,7 @@ export class MahoyoUI {
     const info = el("div", "m-slot-info");
     const hasBadge = badge !== null && this.info(this.named("quick_auto"));
     if (data) {
-      const when = new Date(data.when || 0).toLocaleString(LANG === "pt" ? "pt-BR" : JA ? "ja-JP" : "en-US");
+      const when = new Date(data.when || 0).toLocaleString({ pt: "pt-BR", ja: "ja-JP", zc: "zh-CN", zt: "zh-TW" }[LANG] || "en-US");
       const head = hasBadge ? `<span class="m-slot-badge-gap"></span>` : esc(label);
       info.innerHTML = `<div class="m-slot-n">${head}<span class="m-slot-date">${esc(when)}</span></div><div class="m-slot-note">${this.render(data.note || "")}</div>`;
     } else {

@@ -5,7 +5,7 @@ import { layerState, Value } from "./animation.js";
 import { clipShift, hazeConstants, impactPixels, layerShiftPixels } from "./effects.js";
 import { place, clipGeometry, panelRuns, groupModes, plainGroups, groupCoverage, groupNeedsBuffer, groupOpacity, groupRelative, blurSigma, blurName } from "./transform.js";
 import { grainSample, linesDone, linesSample, splitDone, splitSample } from "./screenfx.js";
-import { asset, LANG } from "./lang.js";
+import { asset, STACK } from "./lang.js";
 import { appleTouch } from "./touch.js";
 import { Shrinker } from "./shrink.js";
 // Mahoyo: its pictures are stored at the 1920 x 1080 screen's own size (a background's panel of 930 pixels is a clip 930 wide), where Tsukihime's
@@ -883,9 +883,10 @@ export class Renderer {
     const most = this.maxSide;
     // (a picture is drawn at its stored size, from its table pivot: images.json has the stored size and the pivot as fractions of it)
     // Mahoyo: a picture holding its four languages one under the other (stacks.json: the block's height) shows its language's block,
-    // Japanese the first, English (and Portuguese, which the patch drew there) the second
+    // Japanese the first, English (and Portuguese, which the patch drew there) the second, Simplified and Traditional Chinese the third and
+    // fourth (lang.js STACK, the language table's `stack`)
     const stack = this.stacks?.[key], sw = this.images?.[key]?.[0];
-    const full = stack && sw && blob instanceof Blob ? await createImageBitmap(blob, 0, (LANG === "ja" ? 0 : 1) * stack, sw, stack, opts)
+    const full = stack && sw && blob instanceof Blob ? await createImageBitmap(blob, 0, STACK * stack, sw, stack, opts)
       : await createImageBitmap(blob, opts);
     let bmp = full;
     const fw = bmp.width, fh = bmp.height;

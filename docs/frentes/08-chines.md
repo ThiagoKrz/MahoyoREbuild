@@ -20,6 +20,30 @@ O jogo de PC já traz os dois chineses oficiais; o TsukiRe tem cinco idiomas. Ac
 `web/app/js/languages.js`, `web/app/js/lang.js`, uma etapa nova `zh` no `build.py` (`web-dev/tools/mahoyo/zh.py`).
 
 ## Estado
-- Ainda não iniciada.
+- **CONCLUÍDA** · **Worktree:** `agent-aacf4a9b3391635d9` (localize com `git worktree list`) · **branch:** `frente/08-chines`
+  (a partir de `mahoyo` em `5ed01ae`). `web/assets` ligado à pasta principal por junção.
+- **Assets (`web/assets/zc/` e `web/assets/zt/`):** completos e conferidos — `text.json` (24.134 linhas cada, alinhadas com
+  `_en`/`_ja`, com rubi `<base|leitura>`, `@o`, `^`), `ui/` (90 folhas `.webp` + `ui/atlas.json` com 90 entradas válidas
+  cada), `movie/opening.mp4` (~225 MB cada) e `index.json` batendo 1:1 com os 93 arquivos em disco.
+- **Commits na `frente/08-chines`:**
+  - `4611962`: etapa `zh` do `build.py` (`web-dev/tools/mahoyo/zh.py`) para texto, folhas `*_zc`/`*_zt` e aberturas.
+  - `31d77c7`: `zc` (`简体中文`) e `zt` (`繁體中文`) na tabela de idiomas (`languages.js`, `lang.js`), camadas sobre `ja`,
+    detecção do dispositivo por região (`zh-CN`/`zh-Hans` → `zc`, `zh-TW`/`zh-Hant` → `zt`) e blocos 2/3 das 74 imagens
+    empilhadas (`stacks.json`, `renderer.js`).
+  - `c2de693`: suporte a tags de locale em URLs/preferências e carregamento resiliente do atlas em camadas (`loadLayeredJson`)
+    com testes em `web-dev/tests/mahoyo/language-fallback.test.mjs`.
+  - Interface e CSS (`web/app/js/mahoyo/ui.js`, `web/app/mahoyo.css`): textos do port em chinês simplificado/tradicional,
+    `LANG_PLATES` com os 5 idiomas, sufixo `SUFFIX` para `ja`/`zc`/`zt`, rubi habilitado para `ORIG`, data dos marcadores
+    em `zh-CN`/`zh-TW` e fallback de fontes Song/Ming do sistema (`html.zc`/`html.zt`, até a conversão das fontes originais
+    na frente 06).
+- **Verificações realizadas:**
+  - `node --test web-dev/tests/mahoyo/language-fallback.test.mjs` (4/4 passaram), `node --check` em `languages.js`,
+    `lang.js` e `mahoyo/ui.js`, e `git diff --check`.
+  - Edge headless contra `python web/server.py 8708`: `?lang=zc` (`lang="zh-Hans"`, `class="ja zc"`, `STACK=2`),
+    `?lang=zt` (`lang="zh-Hant"`, `class="ja zt"`, `STACK=3`), troca de idioma ao vivo via seletor (`简体中文`), folhas
+    localizadas (`mode_panel_btn_zc/zt.webp`, `title_menu_zc/zt.webp`, `title_titlelogo_zc/zt.webp`), recorte de imagem
+    empilhada (`IMG0000`, bloco 2 e 3, altura 508 px), sem erros de console nem falhas HTTP.
+- **Pendências fora desta frente:** fontes originais `FONT_zc_*`/`FONT_zt_*` (frente 06) e integração da página de abertura
+  (frente 05, que lê automaticamente a `LANGUAGE_TABLE`).
 
 ## Conferir no original

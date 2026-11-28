@@ -164,3 +164,10 @@ html.ja #text.balloon { line-height: 82px; color: #241d17; text-shadow: none; }
 .m-wik-card.lit, .m-wik-card:focus, .m-wik-card:hover { transform: translateY(-8px) scale(1.03); border-color: #9ff0ff;
   box-shadow: 0 0 20px rgba(120, 220, 240, .75), 0 10px 24px rgba(0, 0, 0, .7); z-index: 2; }
 .m-wik-portrait { max-width: 100%; max-height: 100%; width: auto; height: 100%; object-fit: contain; pointer-events: none; }
+
+/* ---- the game's Chinese (lang.js: html.zc, html.zt, with html.ja) ----------------------------------------------------------------------------------
+   Set as Japanese is (the same markup and rubies), in the system's Song / Ming faces: the game's own (data00100 FONT_zc_*, FONT_zt_*) are glyph sheets
+   of a Song face, not yet converted (frente 06). */
+html.zc { --ja-font: "SimSun", "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif; --story-font-ja: var(--ja-font); }
+html.zt { --ja-font: "PMingLiU", "MingLiU", "Songti TC", "Noto Serif TC", "Source Han Serif TC", "SimSun", serif; --story-font-ja: var(--ja-font); }   /* (SimSun: a Windows without the Traditional Chinese supplemental fonts) */
+html:is(.zc, .zt) #ui, html:is(.zc, .zt) #sysui, html:is(.zc, .zt) .m-log-text { font-family: var(--ja-font); }

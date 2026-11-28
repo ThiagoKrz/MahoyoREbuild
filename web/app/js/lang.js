@@ -32,40 +32,47 @@
 // took out again), the app goes back to English (langReady). So an app plays the device's language only once it has been chosen; its opening page is in
 // the device's language from the start (UILANG).
 import { APP } from "./apphost.js";
-import { codesOf, deviceCodes, htmlLangOf, isOriginal, layersOf, rowOf, scriptsOf as scriptsIn } from "./languages.js";
+import { codesOf, deviceCodeOf, htmlLangOf, isOriginal, layersOf, rowOf, scriptsOf as scriptsIn, stackOf } from "./languages.js";
 
 // The languages that can be chosen, from the table (languages.js): adding one is a row there.
 export const LANGS = codesOf();
 const KEY = "tsuki.lang";
+const languageCode = (value) => LANGS.includes(value) ? value : deviceCodeOf(value);
 
 // The language chosen in this browser, or null.
 export function chosenLang(storage = globalThis.localStorage) {
-  try { const v = storage?.getItem(KEY); return LANGS.includes(v) ? v : null; } catch { return null; }
+  try { return languageCode(storage?.getItem(KEY)); } catch { return null; }
 }
 // (Mahoyo: the table's first language, Portuguese, where nothing else says which)
 export const storedLang = (storage = globalThis.localStorage) => chosenLang(storage) || LANGS[0];
 // The device's language: the first of the browser's languages, in its order of preference, that a language of the table starts in (its `device`; any
-// Chinese: the one Chinese here is the simplified patch's; any Portuguese: the one Portuguese is Brazil's), else English.
-const DEVICE = deviceCodes();
+// Portuguese: the one Portuguese is Brazil's; Chinese by its script or region, the table's `tags`: zh-TW, zh-HK, zh-Hant Traditional, any other
+// Simplified), else the table's first.
 export function deviceLang(nav = globalThis.navigator) {
   const list = nav?.languages?.length ? nav.languages : [nav?.language || ""];
   for (const l of list) {
-    const primary = String(l || "").toLowerCase().split(/[-_]/)[0];
-    if (DEVICE.includes(primary)) return primary;
+    const code = deviceCodeOf(l);
+    if (code) return code;
   }
   return LANGS[0];
 }
 export function langOf(search = "", storage = globalThis.localStorage, app = APP, nav = globalThis.navigator) {
   if (app) return chosenLang(storage) || deviceLang(nav);   // (Mahoyo's apps carry every language: the device's until one is chosen)
-  const asked = new URLSearchParams(search).get("lang");
-  return LANGS.includes(asked) ? asked : chosenLang(storage) || deviceLang(nav);
+  const asked = languageCode(new URLSearchParams(search).get("lang"));
+  return asked || chosenLang(storage) || deviceLang(nav);
 }
 export const LANG = langOf(globalThis.location?.search || "");
 export const JA = LANG === "ja";
 export const ZH = LANG === "zh";
 export const PT = LANG === "pt";
 export const RU = LANG === "ru";
+// Mahoyo: the game's own Simplified (zc) and Traditional (zt) Chinese, set as Japanese is (ORIG) over Japanese's folder (web-dev/tools/mahoyo/zh.py).
+// ZH stays Tsukihime's Chinese patch, which this game has not: its faces (style.css html.zh) are not the game's.
+export const ZC = LANG === "zc";
+export const ZT = LANG === "zt";
 export const ORIG = isOriginal(LANG);   // (Japanese and Chinese)
+// The block of the pictures holding their four languages stacked that this language shows (languages.js `stack`: renderer.js upload).
+export const STACK = stackOf(LANG);
 // The scripts a language plays (the table's `scripts`): Portuguese's are the English ones (its folder has only lines), so a record made in one of the two
 // stands at the same command in the other and is not carried (vm.js restore).
 export const scriptsOf = (lang) => scriptsIn(lang);
@@ -95,9 +102,10 @@ export const LAYERS = layersOf(LANG, OFFICIAL);
 
 // Keeps the choice for the next load. Returns whether it is another language than the one this page was loaded in.
 export function chooseLang(lang, storage = globalThis.localStorage) {
-  if (!LANGS.includes(lang)) return false;
-  try { storage?.setItem(KEY, lang); } catch { /* kept for this visit only */ }
-  return lang !== LANG;
+  const code = languageCode(lang);
+  if (!code) return false;
+  try { storage?.setItem(KEY, code); } catch { /* kept for this visit only */ }
+  return code !== LANG;
 }
 // The English translation, kept the same way (and English with it). Returns whether the page must load again to show it.
 export function chooseEnglish(english, storage = globalThis.localStorage) {
@@ -114,6 +122,22 @@ export function addOwn(files, layer) { for (const f of files || []) { const at =
 export const has = (rel) => own.has(rel);
 // The addresses of a table each folder lays over the shared one, lowest first (system.json, images.json: vm.js init).
 export const overlays = (rel) => (own.get(rel) || []).map((layer) => packed.get(`${layer}/${rel}`) || `/assets/${layer}/${rel}`);
+// A shared JSON table is required, and a missing or invalid translation only leaves the entries from lower layers.
+export async function loadLayeredJson(rel, get = fetch) {
+  await langReady;
+  const read = async (url) => {
+    const response = await get(url);
+    if (!response.ok) throw Error(`Could not load ${url}: HTTP ${response.status}`);
+    const data = await response.json();
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw Error(`Expected a JSON object at ${url}`);
+    return data;
+  };
+  const tables = await Promise.all([
+    read(`/assets/${rel}`),
+    ...overlays(rel).map((url) => read(url).catch(() => null)),
+  ]);
+  return Object.assign(Object.create(null), ...tables);
+}
 // A file corrected after the site first served it. The game's own files are stored to be kept for 30 days and never
 // asked about again (`immutable`), which is right for files that never change but leaves a corrected one unseen until
 // a browser's copy expires. Giving it the next number here asks for it at `...?v=<n>` instead, an address no browser
@@ -239,6 +263,7 @@ export const langReady = (async () => {
     // html.ja: the original's way of setting text (style.css), in both; html.zh: Chinese's faces over it
     document.documentElement.classList.add("ja");
     if (ZH) document.documentElement.classList.add("zh");
+    if (ZC || ZT) document.documentElement.classList.add(LANG);   // (html.zc, html.zt: the Chinese faces, mahoyo.css)
     localizeStyles();
   }
   if (RU && typeof document !== "undefined") {
