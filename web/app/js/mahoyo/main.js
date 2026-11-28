@@ -15,6 +15,7 @@ import { HOST } from "../apphost.js";
 import { Preloader, movieUrl } from "../preload.js";
 import { store } from "./store.js";
 import { savesReplaced } from "./savedata.js";
+import { installStoryTouch } from "./touch.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -226,11 +227,11 @@ function skipStarted() {
   if (vm.fastForwardRead && vm.msgPending && !vm.msgRead && (!vm.forceSkip || vm.fastForwardHeld)) { vm.pauseSkip(); return; }
   vm.advance(false);
 }
-let ffKey = false;
-function fastForwardKey(down) {
-  if (down === ffKey) return;
-  ffKey = down;
-  if (!down && vm.fastForwardHeld) releaseFastForward();
+let ffKey = false, ffTouch = false;
+function fastForwardKey(down, touch = false) {
+  if (touch) ffTouch = down;
+  else ffKey = down;
+  if (!ffKey && !ffTouch && vm.fastForwardHeld) releaseFastForward();
 }
 function holdFastForward() {
   vm.fastForwardHeld = true;
@@ -250,7 +251,7 @@ function releaseFastForward() {
 }
 function syncFastForward() {
   if (vm.fastForwardHeld) { if (ui.open) releaseFastForward(); }
-  else if (ffKey && vm.running && !vm.locked && !vm.instant && !ui.open && !moviesDone) holdFastForward();
+  else if ((ffKey || ffTouch) && vm.running && !vm.locked && !vm.instant && !ui.open && !moviesDone) holdFastForward();
 }
 function setAuto(on) {
   if (on && vm.locked) return;
@@ -460,6 +461,19 @@ function toggleFullscreen() {
   if (document.fullscreenElement) { document.exitFullscreen?.().catch(() => {}); return; }
   document.documentElement.requestFullscreen?.()?.catch?.(() => {});
 }
+
+installStoryTouch({
+  stage, surface: $("gl"),
+  active: () => vm.running && !vm.locked && !ui.open && !choosing() && !moviesDone,
+  panelOpen: () => ui.quick?.classList.contains("on"),
+  swipe: (direction) => {
+    if (direction === "down") ui.hover(true, true);
+    else if (ui.quick?.classList.contains("on")) ui.hover(false);
+    else ui.backlog();
+  },
+  fast: (down) => fastForwardKey(down, true),
+  hide: hideText,
+});
 
 addEventListener("pointerdown", () => audio.start(), true);
 stage.addEventListener("click", (e) => {
