@@ -23,6 +23,11 @@
 //   html      the page's lang attribute
 //   original  set as the original game sets its text (Japanese, and Chinese over it: style.css html.ja)
 //   device    a device in this language starts in it (lang.js deviceLang)
+//   tags      (Mahoyo) the device languages it is where its code is not one: BCP 47 tags in lower case, a device's tag taking the row with the
+//             longest tag it is or begins with (zh-TW and zh-Hant-HK are Traditional, zh and zh-CN Simplified)
+//   stack     (Mahoyo) the block it shows of the pictures that hold their four languages one under the other (stacks.json): 0 Japanese,
+//             1 English, 2 Simplified, 3 Traditional, the order data00000's pictures have them in; 1 where none is given (Portuguese's patch
+//             drew its words in English's block). renderer.js upload
 //   download  the apps are built without its folders and download them when it is first chosen (update.js langPlan)
 //   packs     its folders come to the apps in packs, and the site keeps their media 30 days (pictures, movies and faces of its own)
 //   gated     shown only where its folder is: a language not yet released, played from a copy of the port that has its files. No device starts in
@@ -34,7 +39,14 @@ export const LANGUAGE_TABLE = /* languages: */ [
   { "code": "en", "plate": "ENGLISH", "name": "English", "row": "The official English text of the PC release.",
     "start": "The game starts in English, the official translation.", "layers": [], "scripts": "en", "html": "en", "device": true },
   { "code": "ja", "plate": "日本語", "name": "Japanese", "row": "The original game's text.",
-    "start": "The game starts in 日本語, the original game's text.", "layers": ["ja"], "scripts": "en", "html": "ja", "original": true, "device": true }
+    "start": "The game starts in 日本語, the original game's text.", "layers": ["ja"], "scripts": "en", "html": "ja", "original": true, "device": true,
+    "stack": 0 },
+  { "code": "zc", "plate": "简体中文", "name": "Simplified Chinese", "row": "The official Simplified Chinese text of the PC release.",
+    "start": "The game starts in 简体中文, the official translation of the PC release.", "layers": ["ja", "zc"], "scripts": "en", "html": "zh-Hans",
+    "original": true, "device": true, "tags": ["zh", "zh-hans", "zh-cn", "zh-sg", "zh-my"], "stack": 2 },
+  { "code": "zt", "plate": "繁體中文", "name": "Traditional Chinese", "row": "The official Traditional Chinese text of the PC release.",
+    "start": "The game starts in 繁體中文, the official translation of the PC release.", "layers": ["ja", "zt"], "scripts": "en", "html": "zh-Hant",
+    "original": true, "device": true, "tags": ["zh-hant", "zh-tw", "zh-hk", "zh-mo"], "stack": 3 }
 ] /* :languages */;
 
 // What follows works on any table (the tests give it others): the languages that can be chosen, and what each list is made of.
@@ -43,6 +55,21 @@ export const codesOf = (table = LANGUAGE_TABLE) => playable(table).map((r) => r.
 export const rowOf = (code, table = LANGUAGE_TABLE) => playable(table).find((r) => r.code === code) || null;
 // The codes a device's language may start the game in (never a language not yet released: `gated`).
 export const deviceCodes = (table = LANGUAGE_TABLE) => playable(table).filter((r) => r.device && !r.gated).map((r) => r.code);
+// The language a device's language tag ("zh-TW", "pt-BR": navigator.languages) starts the game in, or null: the row whose `tags` has the longest tag
+// it is or begins with, else the code that is the tag's first part (Mahoyo: the two Chinese, whose codes zc and zt are no device's).
+export function deviceCodeOf(tag, table = LANGUAGE_TABLE) {
+  const t = String(tag || "").toLowerCase().replace(/_/g, "-");
+  const rows = playable(table).filter((r) => r.device && !r.gated);
+  let best = null, len = -1;
+  for (const r of rows) {
+    for (const k of r.tags || []) if ((t === k || t.startsWith(`${k}-`)) && k.length > len) { best = r.code; len = k.length; }
+  }
+  if (best) return best;
+  const primary = t.split("-")[0];
+  return rows.some((r) => r.code === primary) ? primary : null;
+}
+// The block of the stacked pictures a language shows (the table's `stack`).
+export const stackOf = (code, table = LANGUAGE_TABLE) => rowOf(code, table)?.stack ?? 1;
 // The folders laid over the shared files for a language, lowest first; English's official translation (lang.js OFFICIAL) is a folder of its own.
 export const layersOf = (code, official = false, table = LANGUAGE_TABLE) => (official ? ["aniplex"] : [...(rowOf(code, table)?.layers || [])]);
 // Whose scripts a language plays (a save made in one is carried to the other's commands when they differ: vm.js restore).

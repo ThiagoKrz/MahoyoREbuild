@@ -32,7 +32,7 @@
 // took out again), the app goes back to English (langReady). So an app plays the device's language only once it has been chosen; its opening page is in
 // the device's language from the start (UILANG).
 import { APP } from "./apphost.js";
-import { codesOf, deviceCodes, htmlLangOf, isOriginal, layersOf, rowOf, scriptsOf as scriptsIn } from "./languages.js";
+import { codesOf, deviceCodeOf, htmlLangOf, isOriginal, layersOf, rowOf, scriptsOf as scriptsIn, stackOf } from "./languages.js";
 
 // The languages that can be chosen, from the table (languages.js): adding one is a row there.
 export const LANGS = codesOf();
@@ -45,13 +45,13 @@ export function chosenLang(storage = globalThis.localStorage) {
 // (Mahoyo: the table's first language, Portuguese, where nothing else says which)
 export const storedLang = (storage = globalThis.localStorage) => chosenLang(storage) || LANGS[0];
 // The device's language: the first of the browser's languages, in its order of preference, that a language of the table starts in (its `device`; any
-// Chinese: the one Chinese here is the simplified patch's; any Portuguese: the one Portuguese is Brazil's), else English.
-const DEVICE = deviceCodes();
+// Portuguese: the one Portuguese is Brazil's; Chinese by its script or region, the table's `tags`: zh-TW, zh-HK, zh-Hant Traditional, any other
+// Simplified), else the table's first.
 export function deviceLang(nav = globalThis.navigator) {
   const list = nav?.languages?.length ? nav.languages : [nav?.language || ""];
   for (const l of list) {
-    const primary = String(l || "").toLowerCase().split(/[-_]/)[0];
-    if (DEVICE.includes(primary)) return primary;
+    const code = deviceCodeOf(l);
+    if (code) return code;
   }
   return LANGS[0];
 }
@@ -65,7 +65,13 @@ export const JA = LANG === "ja";
 export const ZH = LANG === "zh";
 export const PT = LANG === "pt";
 export const RU = LANG === "ru";
+// Mahoyo: the game's own Simplified (zc) and Traditional (zt) Chinese, set as Japanese is (ORIG) over Japanese's folder (web-dev/tools/mahoyo/zh.py).
+// ZH stays Tsukihime's Chinese patch, which this game has not: its faces (style.css html.zh) are not the game's.
+export const ZC = LANG === "zc";
+export const ZT = LANG === "zt";
 export const ORIG = isOriginal(LANG);   // (Japanese and Chinese)
+// The block of the pictures holding their four languages stacked that this language shows (languages.js `stack`: renderer.js upload).
+export const STACK = stackOf(LANG);
 // The scripts a language plays (the table's `scripts`): Portuguese's are the English ones (its folder has only lines), so a record made in one of the two
 // stands at the same command in the other and is not carried (vm.js restore).
 export const scriptsOf = (lang) => scriptsIn(lang);
@@ -239,6 +245,7 @@ export const langReady = (async () => {
     // html.ja: the original's way of setting text (style.css), in both; html.zh: Chinese's faces over it
     document.documentElement.classList.add("ja");
     if (ZH) document.documentElement.classList.add("zh");
+    if (ZC || ZT) document.documentElement.classList.add(LANG);   // (html.zc, html.zt: the Chinese faces, mahoyo.css)
     localizeStyles();
   }
   if (RU && typeof document !== "undefined") {
