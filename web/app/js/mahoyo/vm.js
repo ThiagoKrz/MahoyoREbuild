@@ -118,7 +118,10 @@ export class MahoyoVM extends VM {
     this.onUnlock?.("cg", stem);
   }
   // X120 (XSOF, main.nso 0x588c8) / X121 (XRSM, main.nso 0x588a0): staffroll skip/auto lock and restore.
-  op_X120() { this.staffrollLock = true; this.skip = false; this.auto = false; }
+  op_X120() {
+    this.staffrollLock = true;
+    if (!this.forceSkip && !this.skipUntil) { this.skip = false; this.auto = false; }
+  }
   op_X121() { this.staffrollLock = false; }
   // X154 (WNTY, main.nso 0x57d90 -> 0x1abc0): text window style (0 = teatime/special, 1 = standard ADV).
   op_X154(type) { this.windowType = num(type) ?? 0; }
@@ -205,9 +208,11 @@ export class MahoyoVM extends VM {
   async op_X13c(id) {
     const n = num(id);
     this.endInstant();
-    if (this.skip) this.onSkipEnd?.();
-    this.skip = false;
-    this.auto = false;
+    if (!this.forceSkip && !this.skipUntil) {
+      if (this.skip) this.onSkipEnd?.();
+      this.skip = false;
+      this.auto = false;
+    }
     if (n !== undefined) {
       this.teatimeSeen.add(n);
       this.onUnlock?.("teatime", n);
