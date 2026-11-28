@@ -37,10 +37,11 @@ import { codesOf, deviceCodeOf, htmlLangOf, isOriginal, layersOf, rowOf, scripts
 // The languages that can be chosen, from the table (languages.js): adding one is a row there.
 export const LANGS = codesOf();
 const KEY = "tsuki.lang";
+const languageCode = (value) => LANGS.includes(value) ? value : deviceCodeOf(value);
 
 // The language chosen in this browser, or null.
 export function chosenLang(storage = globalThis.localStorage) {
-  try { const v = storage?.getItem(KEY); return LANGS.includes(v) ? v : null; } catch { return null; }
+  try { return languageCode(storage?.getItem(KEY)); } catch { return null; }
 }
 // (Mahoyo: the table's first language, Portuguese, where nothing else says which)
 export const storedLang = (storage = globalThis.localStorage) => chosenLang(storage) || LANGS[0];
@@ -57,8 +58,8 @@ export function deviceLang(nav = globalThis.navigator) {
 }
 export function langOf(search = "", storage = globalThis.localStorage, app = APP, nav = globalThis.navigator) {
   if (app) return chosenLang(storage) || deviceLang(nav);   // (Mahoyo's apps carry every language: the device's until one is chosen)
-  const asked = new URLSearchParams(search).get("lang");
-  return LANGS.includes(asked) ? asked : chosenLang(storage) || deviceLang(nav);
+  const asked = languageCode(new URLSearchParams(search).get("lang"));
+  return asked || chosenLang(storage) || deviceLang(nav);
 }
 export const LANG = langOf(globalThis.location?.search || "");
 export const JA = LANG === "ja";
@@ -101,9 +102,10 @@ export const LAYERS = layersOf(LANG, OFFICIAL);
 
 // Keeps the choice for the next load. Returns whether it is another language than the one this page was loaded in.
 export function chooseLang(lang, storage = globalThis.localStorage) {
-  if (!LANGS.includes(lang)) return false;
-  try { storage?.setItem(KEY, lang); } catch { /* kept for this visit only */ }
-  return lang !== LANG;
+  const code = languageCode(lang);
+  if (!code) return false;
+  try { storage?.setItem(KEY, code); } catch { /* kept for this visit only */ }
+  return code !== LANG;
 }
 // The English translation, kept the same way (and English with it). Returns whether the page must load again to show it.
 export function chooseEnglish(english, storage = globalThis.localStorage) {
@@ -120,6 +122,22 @@ export function addOwn(files, layer) { for (const f of files || []) { const at =
 export const has = (rel) => own.has(rel);
 // The addresses of a table each folder lays over the shared one, lowest first (system.json, images.json: vm.js init).
 export const overlays = (rel) => (own.get(rel) || []).map((layer) => packed.get(`${layer}/${rel}`) || `/assets/${layer}/${rel}`);
+// A shared JSON table is required, and a missing or invalid translation only leaves the entries from lower layers.
+export async function loadLayeredJson(rel, get = fetch) {
+  await langReady;
+  const read = async (url) => {
+    const response = await get(url);
+    if (!response.ok) throw Error(`Could not load ${url}: HTTP ${response.status}`);
+    const data = await response.json();
+    if (!data || typeof data !== "object" || Array.isArray(data)) throw Error(`Expected a JSON object at ${url}`);
+    return data;
+  };
+  const tables = await Promise.all([
+    read(`/assets/${rel}`),
+    ...overlays(rel).map((url) => read(url).catch(() => null)),
+  ]);
+  return Object.assign(Object.create(null), ...tables);
+}
 // A file corrected after the site first served it. The game's own files are stored to be kept for 30 days and never
 // asked about again (`immutable`), which is right for files that never change but leaves a corrected one unseen until
 // a browser's copy expires. Giving it the next number here asks for it at `...?v=<n>` instead, an address no browser

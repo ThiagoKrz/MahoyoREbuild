@@ -1,7 +1,7 @@
 // mahoyo/ui.js - the screens of WITCH ON THE HOLY NIGHT around the port's engine, drawn with the game's own interface pictures (data00000:
 // web/assets/ui, Portuguese's own in pt/ui) cut by their cells (ui/atlas.json, web-dev/tools/mahoyo/atlas.py): the title, the system menu,
 // bookmarks (save / load), the config, the backlog, the mode panel (the bar at the top), questions, choices and the notices.
-import { LANG, asset, chooseLang } from "../lang.js";
+import { LANG, asset, chooseLang, loadLayeredJson } from "../lang.js";
 import { renderLogPage } from "../textbox.js";
 import { HOST } from "../apphost.js";
 import { store } from "./store.js";
@@ -44,7 +44,8 @@ export class MahoyoUI {
     this.choosing = false;
     this.env = null;
     this.atlas = {};
-    this.ready = fetch("/assets/ui/atlas.json").then((r) => r.json()).then((a) => { this.atlas = a; this.buildModePanel(); this.marks(); this.preload(); }).catch(() => {});
+    this.ready = loadLayeredJson("ui/atlas.json")
+      .then((atlas) => { this.atlas = atlas; this.buildModePanel(); this.marks(); this.preload(); }).catch(() => {});
   }
 
   // the sheets the screens open with, fetched and decoded ahead (a first opening shows them at once)
