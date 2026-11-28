@@ -1,5 +1,5 @@
 // textbox.js - dialogue shown a line at a time over the picture, on a full page that clears when the page ends.
-import { LAYERS, ORIG, ZH, asset } from "./lang.js";
+import { LANG, LAYERS, ORIG, ZH, asset } from "./lang.js";
 const el = () => document.getElementById("text");
 const panel = () => document.getElementById("panel");
 // Italics: U+E000 plus the ASCII code (the game font's slanted letters at U+E021-E07E). Written as escapes: the raw
@@ -549,8 +549,234 @@ export const BALLOON_INSIDE = {
   18: 1133, 19: 1411, 20: 1459, 21: 861, 22: 810, 23: 1141, 24: 1116, 25: 1455, 26: 1459, 27: 805, 28: 788, 29: 1106, 30: 1109, 31: 1464, 32: 1478,
 };
 
+// ---- Mahoyo engine font metrics & line breaking (Font0x0y00.ccit, web-dev/tools/mahoyo/font.py) ------------------
+// The original engine measures each glyph by its CCIT advance width in 73 px cell units and scales it by fontSize / 73
+// into the text window's stage box (txtwindow00_en: 1420 px wide at 39 px; txtwindow00 JA: 1320 px wide at 40 px = 33
+// fullwidth cells). Soft wraps inserted here use ROW (U+E3FE), which renders as a line break without counting as a
+// typed letter (fillSegment) and is stripped from plain() for the backlog and save notes.
+export const ENGINE_TEXT_LAYOUT = {
+  cellHeight: 73,
+  en: { left: 250, top: 92, width: 1420, fontSize: 39, lineHeight: 58 },
+  pt: { left: 250, top: 92, width: 1420, fontSize: 39, lineHeight: 58 },
+  ja: { left: 300, top: 92, width: 1320, fontSize: 40, lineHeight: 60, cellsPerLine: 33 },
+};
+const DEFAULT_KINSOKU_NO_START = "、。，．・：；？！゛゜´｀¨＾￣＿ヽヾゝゞ〃仝々〆〇ー―‐／＼～∥｜…‥’”）〕］｝〉》」』】°′″℃￠％‰ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ";
+const DEFAULT_KINSOKU_NO_END = "‘“（〔［｛〈《「『【￥＄￡";
+
+let fontMetrics = null;
+let fontMetricsPromise = null;
+
+export function setFontMetrics(data) { fontMetrics = data || null; }
+export function getFontMetrics() { return fontMetrics; }
+
+// Non-blocking fetch of /assets/fonts/metrics.json in the browser; safe no-op in Node tests without fetch.
+export function loadFontMetrics(url = "/assets/fonts/metrics.json") {
+  if (fontMetrics) return Promise.resolve(fontMetrics);
+  if (fontMetricsPromise) return fontMetricsPromise;
+  if (typeof fetch !== "function" || typeof document === "undefined") return Promise.resolve(null);
+  fontMetricsPromise = fetch(url)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (d) fontMetrics = d; return fontMetrics; })
+    .catch(() => null);
+  return fontMetricsPromise;
+}
+
+// Advance width of a single character in 73 px CCIT cell units.
+export function glyphWidth(ch, lang = "en", { italic = false, font3 = false } = {}, metrics = fontMetrics) {
+  const cell = metrics?.layout?.cellHeight || ENGINE_TEXT_LAYOUT.cellHeight;
+  if (lang === "ja") {
+    const hw = metrics?.widths?.ja_hw;
+    if (hw && ch in hw) return hw[ch];
+    // ASCII / Latin-1 without an explicit table entry defaults to half-cell (36.5); CJK/fullwidth is a full cell (73).
+    const cp = ch.codePointAt(0) || 0;
+    return cp < 0x100 ? Math.round(cell / 2) : cell;
+  }
+  const table = font3 ? metrics?.widths?.en_font3 : italic ? metrics?.widths?.en_italic : metrics?.widths?.en;
+  if (table && ch in table) return table[ch];
+  if (metrics?.widths?.en && ch in metrics.widths.en) return metrics.widths.en[ch];
+  if (ch === " ") return 26;
+  const cp = ch.codePointAt(0) || 0;
+  if (cp >= 0x2000 && cp <= 0x25FF) return cell;
+  return metrics?.defaultWidth?.[lang] || 44;
+}
+
+// Width of a markup string (single row, no line breaks) in stage pixels using CCIT advance widths.
+export function measureEngineText(text, lang = "en", { fontSize, italic = false, font3 = false, metrics = fontMetrics } = {}) {
+  const layout = metrics?.layout?.[lang] || ENGINE_TEXT_LAYOUT[lang] || ENGINE_TEXT_LAYOUT.en;
+  const cell = metrics?.layout?.cellHeight || ENGINE_TEXT_LAYOUT.cellHeight;
+  const scale = (fontSize || layout.fontSize) / cell;
+  let units = 0;
+  for (const p of parseMarkup(colourMarks(text).text)) {
+    if (p.split || p.back) continue;
+    if (p.glyph) { units += p.n * cell; continue; }
+    const str = p.t !== undefined ? p.t : p.base;
+    const isIt = italic || !!p.i || !!p.it || !!p.g;
+    for (const ch of str) {
+      if (ch === "\n" || ch === ROW) continue;
+      units += glyphWidth(ch === SOFT ? " " : ch, lang, { italic: isIt, font3 }, metrics);
+    }
+  }
+  return units * scale;
+}
+
+// Tokenize a single explicit row into atomic wrap units while keeping markup tags (<base|ruby>, @cN, @r, @k, @t, @g, @b, [tag]) intact.
+function tokenizeRow(row) {
+  const tokens = [];
+  let i = 0;
+  while (i < row.length) {
+    const c = row[i];
+    if (c === "@" && i + 1 < row.length) {
+      const m = row[i + 1];
+      if (m === "c" && i + 2 < row.length && row[i + 2] >= "0" && row[i + 2] <= "9") {
+        tokens.push({ raw: row.slice(i, i + 3), kind: "tag", text: "" });
+        i += 3;
+        continue;
+      }
+      if ("rkgtb".includes(m)) {
+        tokens.push({ raw: row.slice(i, i + 2), kind: "tag", text: "" });
+        i += 2;
+        continue;
+      }
+    }
+    if (c === "<") {
+      const end = row.indexOf(">", i);
+      const bar = row.indexOf("|", i);
+      if (end > 0 && bar > i && bar < end) {
+        tokens.push({ raw: row.slice(i, end + 1), kind: "ruby", text: row.slice(i + 1, bar) });
+        i = end + 1;
+        continue;
+      }
+    }
+    if (c === "[") {
+      const end = row.indexOf("]", i);
+      if (end > 0 && /^\[[a-z]{2,6}\d{0,3}\]$/.test(row.slice(i, end + 1))) {
+        tokens.push({ raw: row.slice(i, end + 1), kind: "glyph", text: "―" });
+        i = end + 1;
+        continue;
+      }
+    }
+    const cp = row.codePointAt(i);
+    const ch = String.fromCodePoint(cp);
+    tokens.push({ raw: ch, kind: ch === " " ? "space" : "char", text: ch });
+    i += ch.length;
+  }
+  return tokens;
+}
+
+// Wrap a Mahoyo dialogue string using exact CCIT advance widths, inserting ROW (U+E3FE) at soft breaks.
+// Hard breaks (\n, ^) and leading indentation are preserved; ruby <base|ruby> pairs are never split.
+export function breakEngineLines(markup, { lang = LANG || "en", maxWidth, fontSize, font3 = false, metrics = fontMetrics } = {}) {
+  if (!markup || typeof markup !== "string") return markup;
+  const layout = metrics?.layout?.[lang] || ENGINE_TEXT_LAYOUT[lang] || ENGINE_TEXT_LAYOUT.en;
+  const cell = metrics?.layout?.cellHeight || ENGINE_TEXT_LAYOUT.cellHeight;
+  const limit = maxWidth || layout.width;
+  const scale = (fontSize || layout.fontSize) / cell;
+  const noStart = metrics?.kinsoku?.noStart || DEFAULT_KINSOKU_NO_START;
+  const noEnd = metrics?.kinsoku?.noEnd || DEFAULT_KINSOKU_NO_END;
+
+  const tokWidth = (tok, italic) => {
+    if (tok.kind === "tag") return 0;
+    if (tok.kind === "glyph") return cell * scale;
+    let w = 0;
+    for (const ch of tok.text) w += glyphWidth(ch, lang, { italic, font3 }, metrics);
+    return w * scale;
+  };
+
+  // Preserve explicit \n and ^ hard breaks by wrapping each explicit segment independently.
+  const hardParts = markup.split(/(\n|\^)/);
+  const out = [];
+  for (let h = 0; h < hardParts.length; h++) {
+    const part = hardParts[h];
+    if (part === "\n" || part === "^" || !part) { out.push(part); continue; }
+    const tokens = tokenizeRow(part);
+    if (lang === "ja") {
+      // Japanese: cell-by-cell wrapping with kinsoku line-start / line-end prohibitions.
+      let line = "", width = 0, italic = false;
+      for (let i = 0; i < tokens.length; i++) {
+        const tok = tokens[i];
+        if (tok.kind === "tag") { line += tok.raw; continue; }
+        const w = tokWidth(tok, italic);
+        if (width > 0 && width + w > limit) {
+          // If the next char cannot start a line (kinsoku noStart), allow slight overflow for 1 punctuation mark.
+          if (tok.kind === "char" && noStart.includes(tok.text) && width + w <= limit + cell * scale) {
+            line += tok.raw;
+            width += w;
+            continue;
+          }
+          // If the previous char cannot end a line (kinsoku noEnd), pull it to the new row.
+          const prev = tokens[i - 1];
+          if (prev && prev.kind === "char" && noEnd.includes(prev.text) && line.endsWith(prev.raw)) {
+            line = line.slice(0, -prev.raw.length) + ROW + prev.raw + tok.raw;
+            width = tokWidth(prev, italic) + w;
+            continue;
+          }
+          line += ROW + tok.raw;
+          width = w;
+        } else {
+          line += tok.raw;
+          width += w;
+        }
+      }
+      out.push(line);
+    } else {
+      // EN / PT-BR: word-wrapping at spaces using exact CCIT advance widths; leading indentation stays on row 0.
+      const groups = [];
+      let idx = 0;
+      while (idx < tokens.length) {
+        if (tokens[idx].kind === "space") {
+          let raw = "", w = 0;
+          while (idx < tokens.length && tokens[idx].kind === "space") { raw += tokens[idx].raw; w += tokWidth(tokens[idx], false); idx++; }
+          groups.push({ kind: "space", raw, w, tokens: [] });
+        } else {
+          let raw = "", w = 0;
+          const gtoks = [];
+          while (idx < tokens.length && tokens[idx].kind !== "space") {
+            raw += tokens[idx].raw;
+            w += tokWidth(tokens[idx], false);
+            gtoks.push(tokens[idx]);
+            idx++;
+          }
+          groups.push({ kind: "word", raw, w, tokens: gtoks });
+        }
+      }
+      let line = "", width = 0;
+      for (let g = 0; g < groups.length; g++) {
+        const grp = groups[g];
+        if (grp.kind === "space") {
+          // Keep leading indentation on the first row; trailing spaces before a wrap are dropped at the break.
+          if (width === 0 && g === 0) { line += grp.raw; width += grp.w; }
+          else if (g + 1 < groups.length && width + grp.w + groups[g + 1].w <= limit) { line += grp.raw; width += grp.w; }
+          else if (g + 1 === groups.length) { line += grp.raw; width += grp.w; }
+          else { line += ROW; width = 0; }
+          continue;
+        }
+        if (width > 0 && width + grp.w > limit) {
+          line += ROW;
+          width = 0;
+        }
+        if (grp.w <= limit) {
+          line += grp.raw;
+          width += grp.w;
+        } else {
+          // Word wider than the full line: break by character/token so it never overflows the text band.
+          for (const tok of grp.tokens) {
+            const tw = tokWidth(tok, false);
+            if (width > 0 && width + tw > limit) { line += ROW; width = 0; }
+            line += tok.raw;
+            width += tw;
+          }
+        }
+      }
+      out.push(line);
+    }
+  }
+  return out.join("");
+}
+
 export class TextBox {
   constructor() {
+    // Load CCIT glyph metrics asynchronously in the browser for exact engine line breaking.
+    loadFontMetrics();
     // balloon rows wrap inside the picture (BALLOON_INSIDE) for text laid over the English, not for the original's or Tsukihimates' own rows
     this.insideBalloons = !ORIG && LAYERS.length > 0;
     this.speed = 22;       // ms per letter; 0 shows at once
@@ -1052,7 +1278,11 @@ export class TextBox {
     seg.dataset.line = String(this.lines.at(-1).n);
     this.setKeep(k);
     setDashJoin(root);
-    const { chars, t, ruby } = fillSegment(seg, markup);
+    // Apply exact CCIT engine line breaking when metrics are loaded (and not inside a balloon or already pre-wrapped).
+    const wrapped = !this.balloon && fontMetrics && !markup.includes(ROW)
+      ? breakEngineLines(markup, { lang: LANG || "en", metrics: fontMetrics })
+      : markup;
+    const { chars, t, ruby } = fillSegment(seg, wrapped);
     this.lines.at(-1).units = (before ? base : 0) + chars.length;
     if (t) seg.dataset.t = String(t);
     root.appendChild(seg);

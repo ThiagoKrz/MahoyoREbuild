@@ -694,6 +694,11 @@ def step_layers():
     say(f"layers: pt {len(pt)}, ja {len(ja)}")
 
 
+def step_font():
+    from mahoyo.font import extract_fonts
+    extract_fonts(hfa_read, PTBR, os.path.join(OUT, "fonts"), say=say)
+
+
 def step_clean():
     for p in ("pack", "needed.json"):
         q = os.path.join(OUT, p)
@@ -717,8 +722,8 @@ def step_balloons():
     say(f"balloons: {sum(1 for s in sysj['windows']['styles'][3:] if s)} balloon styles")
 
 
-STEPS = ["switch", "tables", "scripts", "msgindex", "text", "images", "ui", "uiart", "balloons", "audio", "voices", "movies", "case",
-         "sizes", "layers", "clean"]
+STEPS = ["switch", "tables", "scripts", "msgindex", "text", "font", "images", "ui", "uiart", "balloons", "audio", "voices", "movies",
+         "case", "sizes", "layers", "clean"]
 
 
 def main():
