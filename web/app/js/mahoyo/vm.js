@@ -32,7 +32,10 @@ export class MahoyoVM extends VM {
   }
 
   async init() {
-    await super.init();
+    await super.init({ loadLegacyNavigation: false });
+    // The empty gallery still keeps the legacy IMG-name fallback from changing the unlocks.
+    this.gallery = { cg: [] };
+    this.unlocks.install(this.gallery);
     // a sprite's expression is drawn over its body: the renderer composes the two into the expression's picture (renderer.js load)
     try { this.gfx.faces = await (await fetch("/assets/faces.json")).json(); } catch { this.gfx.faces = {}; }
     // pictures with their four languages stacked (renderer.js upload)

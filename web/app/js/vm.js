@@ -269,7 +269,7 @@ export class VM {
     this.ringGate = false;    // 0x146e644: after a message with @n no records are made until the next MSG
   }
 
-  async init() {
+  async init({ loadLegacyNavigation = true } = {}) {
     // The tables are asked for together, and read below in their old order: nothing can start before the last of them is in.
     // In Japanese the lines, the gallery's and the flowchart's words are the original game's own files (lang.js asset); the system tables and the pictures'
     // table are the shared ones with what differs laid over them (ja/system.json, ja/images.json: never in their place, or every picture but those few
@@ -277,7 +277,9 @@ export class VM {
     // (zh/system.json over ja/system.json: lang.js overlays, lowest first).
     await langReady;
     const shared = new Set(["system", "images"]);
-    const asked = Object.fromEntries(["scripts/index", "text", "audio_tables", "images", "effects", "system", "animations", "gallery", "flowchart"]
+    const tables = ["scripts/index", "text", "audio_tables", "images", "effects", "system", "animations"];
+    if (loadLegacyNavigation) tables.push("gallery", "flowchart");
+    const asked = Object.fromEntries(tables
       .map((n) => [n, fetch(shared.has(n) ? `/assets/${n}.json` : asset(`/assets/${n}.json`))]));
     const systemOver = Promise.all(overlays("system.json").map((u) => fetch(u).then((r) => (r.ok ? r.json() : null)).catch(() => null)));
     for (const p of Object.values(asked)) p.catch(() => {});   // each is awaited where it is read
@@ -332,6 +334,7 @@ export class VM {
     for (const k of Object.keys(this.globals)) { const to = globalKey(k); if (to !== k) { this.globals[to] ||= this.globals[k]; delete this.globals[k]; } }
     this.loadRead();
     await this.loadReadBlocks();
+    if (!loadLegacyNavigation) return;
     const gallery = await asked.gallery;
     if (gallery.ok) { this.gallery = await gallery.json(); this.unlocks.install(this.gallery); }
     const flow = await asked.flowchart;

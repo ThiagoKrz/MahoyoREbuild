@@ -64,7 +64,12 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
 
 - O README agora traz os comandos da suíte e do smoketest e credita loicfrance. O repositório de origem não apresenta licença declarada. [mahoyo_tools](https://github.com/loicfrance/mahoyo_tools)
 - A suíte Python usa arquivos sintéticos em diretório temporário. `python -B web-dev/tests/mahoyo/test_build_packs.py`.
-- Identificados na junção `movie/opening.mp4.tmp.mp4` (1.572.912 bytes), `gallery.json` (9 bytes) e `flowchart.json` (13 bytes). Os dois JSON ainda são carregados por `VM.init()` e emitidos por `build.py`. O runtime legado do Tsukihime fica disponível às demais frentes.
+- Identificados na junção `movie/opening.mp4.tmp.mp4` (1.572.912 bytes), `gallery.json` (9 bytes) e `flowchart.json` (13 bytes). Os dois JSON continuam sendo emitidos por `build.py`. O runtime legado do Tsukihime fica disponível às demais frentes.
+
+### Passo 6 — requisições de inicialização (FEITO)
+
+- A VM do Mahoyo pulou as duas requisições dos JSON vazios. A galeria vazia em memória preserva o estado dos desbloqueios. A VM legada continua carregando e instalando as tabelas, como confirma o teste com fixtures.
+- Suíte Node após a mudança: 169 passaram, 13 pulados e nenhuma falha. Smoketest EN no Edge headless: 250 scripts, 301.156 instruções, 25 escolhas e nenhum aviso, erro, loop ou repetição de rede.
 - Próximo passo de integração: repetir a suíte e o smoketest no checkout de integração. O empacotamento dos arquivos de áudio locais e a limpeza dos arquivos compartilhados seguem pendentes.
 
 ## Conferir no original

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } };
 
+const { VM } = await import("../../../web/app/js/vm.js");
 const { MahoyoVM } = await import("../../../web/app/js/mahoyo/vm.js");
 const { Audio } = await import("../../../web/app/js/audio.js");
 const { withContext } = await import("../fake-audio.mjs");
@@ -35,6 +36,45 @@ function machine(extra = {}) {
   const run = (ops, labels = {}) => { vm.script = { name: "T", labels, ops }; vm.scriptIndex = -1; vm.pc = 0; };
   return { vm, calls, asked, text, run };
 }
+
+test("Mahoyo skips the unused navigation tables while the legacy VM loads and installs both", async (t) => {
+  const tables = {
+    "scripts/index": { names: ["scene"], start: 0 },
+    text: ["Sample"], audio_tables: {}, images: {}, effects: { presets: [] },
+    system: { volumeCurve: [0, 1] }, animations: { tracks: {} },
+    gallery: { cg: [{ variants: [{ image: "GALLERY_EXAMPLE" }] }] },
+    flowchart: { version: 2, transitions: [], groups: [] },
+    faces: { FACE: "BODY" }, stacks: { PAGE: 540 },
+  };
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    requested.push(url);
+    const key = url.slice("/assets/".length, -".json".length);
+    assert.ok(Object.hasOwn(tables, key), url);
+    return Response.json(tables[key]);
+  });
+
+  const mahoyo = new MahoyoVM({ gfx: {}, audio: {}, text: {} });
+  await mahoyo.init();
+  assert.deepEqual(requested, [
+    "/assets/scripts/index.json", "/assets/text.json", "/assets/audio_tables.json",
+    "/assets/images.json", "/assets/effects.json", "/assets/system.json",
+    "/assets/animations.json", "/assets/faces.json", "/assets/stacks.json",
+  ]);
+  assert.deepEqual(mahoyo.gfx.faces, tables.faces);
+  assert.deepEqual(mahoyo.gfx.stacks, tables.stacks);
+  assert.deepEqual(mahoyo.unlocks.known, new Set());
+  assert.equal(mahoyo.flowChart, undefined);
+
+  requested.length = 0;
+  const legacy = new VM({ gfx: {}, audio: {}, text: {} });
+  legacy.flow.storage = null;
+  await legacy.init();
+  assert.deepEqual(requested.slice(-2), ["/assets/gallery.json", "/assets/flowchart.json"]);
+  assert.deepEqual(legacy.unlocks.known, new Set(["GALLERY_EXAMPLE"]));
+  assert.deepEqual(legacy.flowChart, tables.flowchart);
+  assert.equal(legacy.flow.migrated, true);
+});
 
 test("JPLB and JPSC set a jump ahead; JPGO takes it, to the script by its name (any case) and the label", async () => {
   const { vm } = machine();

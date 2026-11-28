@@ -85,7 +85,7 @@ When `/assets/pack/index.json` is available, the player can load several voices 
 | `web-research/` | TsukiREbuild's first size research, kept as it was |
 | `docs/frentes/` | The work in progress, one file per front |
 
-Some of `web/app/js` and `web-dev/tools` is still TsukiREbuild's Tsukihime-only code (its flowchart, gallery, opening page, tools); it is kept while the Mahoyo versions are made from it.
+Some of `web/app/js` and `web-dev/tools` is still TsukiREbuild's Tsukihime-only code (its flowchart, gallery, opening page, tools); the shared engine keeps that code available. Mahoyo skips the legacy gallery and flowchart downloads at startup.
 
 ### Making the assets
 
