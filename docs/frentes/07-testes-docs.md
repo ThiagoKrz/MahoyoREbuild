@@ -27,7 +27,7 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
 `web-dev/tests/`, `web-dev/smoketest/`, `web-dev/tools/dev_server.py`, `web-dev/tools/build_packs.py`, `README.md`.
 
 ## Estado
-- **Em andamento** (iniciada em 2026-11-28).
+- **CONCLUÍDA** (integrada na branch `mahoyo` em 2026-11-28).
 - Worktree: `agent-a7af8f73abc7d4245` (caminho em `git worktree list`) · branch `frente/07-testes-docs`
   (criada da `mahoyo`, commit base `5ed01ae`). `web/assets` ligado à pasta principal por junção.
 
@@ -70,6 +70,11 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
 
 - A VM do Mahoyo pulou as duas requisições dos JSON vazios. A galeria vazia em memória preserva o estado dos desbloqueios. A VM legada continua carregando e instalando as tabelas, como confirma o teste com fixtures.
 - Suíte Node após a mudança: 169 passaram, 13 pulados e nenhuma falha. Smoketest EN no Edge headless: 250 scripts, 301.156 instruções, 25 escolhas e nenhum aviso, erro, loop ou repetição de rede.
-- Próximo passo de integração: repetir a suíte e o smoketest no checkout de integração. O empacotamento dos arquivos de áudio locais e a limpeza dos arquivos compartilhados seguem pendentes.
+- Integração final na `mahoyo`:
+  - `web/assets/movie/opening.mp4.tmp.mp4` removido.
+  - `python -X utf8 web-dev/tools/build_packs.py` gerado em `web/assets/pack/` (9.940 arquivos em 132 pacotes, 193 MB, índice `index-99cda4d7ae.json`).
+  - `node --test web-dev/tests/*.test.mjs web-dev/tests/mahoyo/*.test.mjs`: 217 passaram, 0 falhas, 12 pulados (incluindo verificação dos pacotes em disco).
+  - `python -B web-dev/tests/mahoyo/test_build_packs.py`: OK.
+  - Smoketest EN e PT no Edge headless: 250 scripts, 300.682 instruções, 25 escolhas, 0 erros, 0 avisos, 0 loops, 0 repetições de rede.
 
 ## Conferir no original

@@ -7,17 +7,17 @@ Cada frente tem um arquivo próprio nesta pasta. Quem trabalha numa frente **atu
 "Estado", a cada passo concluído: o que foi feito, onde está (worktree, branch, commits), o que falta e o próximo passo.
 Assim, se a sessão acabar no meio, dá para continuar de onde parou.
 
-| # | Frente | Arquivo |
-|---|---|---|
-| 01 | Engenharia reversa do motor (main.nso no Ghidra) | [01-engenharia-reversa.md](01-engenharia-reversa.md) |
-| 02 | Extras: Archive, CGmode, Soundmode | [02-extras.md](02-extras.md) |
-| 03 | Tea time, modo WIK e balões nz | [03-teatime-wik-baloes.md](03-teatime-wik-baloes.md) |
-| 04 | Título, menu do sistema e popups | [04-titulo-menus.md](04-titulo-menus.md) |
-| 05 | Página de abertura, importar/exportar saves, toque | [05-abertura-saves-toque.md](05-abertura-saves-toque.md) |
-| 06 | Fonte original e quebra de linha | [06-fonte-texto.md](06-fonte-texto.md) |
-| 07 | Testes, smoketest, pacotes de som, limpeza, README | [07-testes-docs.md](07-testes-docs.md) |
-| 08 | Chinês simplificado e tradicional | [08-chines.md](08-chines.md) |
-| — | Hospedagem e atualização automática dos apps | **decisão do Thiago** (ainda não iniciada) |
+| # | Frente | Status | Arquivo |
+|---|---|---|---|
+| 01 | Engenharia reversa do motor (main.nso no Ghidra) | **CONCLUÍDA** | [01-engenharia-reversa.md](01-engenharia-reversa.md) |
+| 02 | Extras: Archive, CGmode, Soundmode | **CONCLUÍDA** | [02-extras.md](02-extras.md) |
+| 03 | Tea time, modo WIK e balões nz | **CONCLUÍDA** | [03-teatime-wik-baloes.md](03-teatime-wik-baloes.md) |
+| 04 | Título, menu do sistema e popups | **CONCLUÍDA** | [04-titulo-menus.md](04-titulo-menus.md) |
+| 05 | Página de abertura, importar/exportar saves, toque | **CONCLUÍDA** | [05-abertura-saves-toque.md](05-abertura-saves-toque.md) |
+| 06 | Fonte original e quebra de linha | **CONCLUÍDA** | [06-fonte-texto.md](06-fonte-texto.md) |
+| 07 | Testes, smoketest, pacotes de som, limpeza, README | **CONCLUÍDA** | [07-testes-docs.md](07-testes-docs.md) |
+| 08 | Chinês simplificado e tradicional | **CONCLUÍDA** | [08-chines.md](08-chines.md) |
+| — | Hospedagem e atualização automática dos apps | **decisão do Thiago** (ainda não iniciada) | — |
 
 ## Regras comuns a todas as frentes
 

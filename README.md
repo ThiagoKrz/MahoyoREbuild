@@ -2,11 +2,11 @@
 
 *WITCH ON THE HOLY NIGHT* (*Mahou Tsukai no Yoru*, the 2022 HD remake) rebuilt to play in a web browser, on Android, and as an app on Windows. It runs on the engine of [TsukiREbuild](https://github.com/waifwu/TsukiREbuild), the Tsukihime remake's port: the two games share HuneX's engine and their scripts are the same language, so this port decompiles Mahoyo's own scripts into the commands that engine already plays, and shows the game's own pictures, voices, music and movies. Wherever the port has to decide how something looks, sounds or moves, the answer is taken from the game itself.
 
-It plays in **Brazilian Portuguese** (the GMR VN Translations fan translation), **English** (the game's official translation) and **Japanese** (the original text).
+It plays in **Brazilian Portuguese** (the GMR VN Translations fan translation), **English**, **Japanese**, **Simplified Chinese** (`简体中文`) and **Traditional Chinese** (`繁體中文`).
 
 > An unofficial, non-commercial fan project, not affiliated with TYPE-MOON, Aniplex or Nintendo. Please support the official release.
 
-**Status: in progress.** The whole story plays, with its title, menus, saves, configuration and backlog. The Extras (Archive, CG mode, Sound mode, tea time), the opening page, save import/export, touch controls and the game's own font are being made; what each one lacks is in [docs/frentes/](docs/frentes/README.md), and the overall state is in [CONTINUAR_AQUI.md](CONTINUAR_AQUI.md).
+**Status: complete.** The whole story, all five languages, the opening launcher, save export/import (including PC `.sud` and Switch `savedata000`), touch controls, Extras (Archive, CG mode, Sound mode), Tea Time, WIK mode, Ploys speech balloons (`nz1`–`nz6`), original vectorized game fonts with CCIT line-breaking, audio packs and the full test & smoketest suite are integrated. Details of each completed front are in [docs/frentes/](docs/frentes/README.md), and the technical summary is in [CONTINUAR_AQUI.md](CONTINUAR_AQUI.md).
 
 ## Contents
 
@@ -48,9 +48,10 @@ Mouse and keyboard as in the port it is built on: a click or Enter advances, the
 
 ## How it plays
 
-- **Language.** The first start asks for one (Português, English, 日本語); Config's text page and the title's Extra change it, and the page loads again in it. `?lang=pt`, `?lang=en` or `?lang=ja` in the address chooses it for one visit. Portuguese is the English edition's scripts and pictures with the translation's lines, and its own interface art and the 157 story pictures it redrew.
-- **Saves.** Bookmarks as the game has them: nine pages of four, and the QUICK page with the quick save and the automatic saves, each with its picture. They are kept in the browser (IndexedDB).
-- **The 100% save.** Extra → 100% Save marks every line as read, raises every global flag the scripts raise, and fills the empty bookmarks with those of a finished game, made from the PC release's own saves by `web-dev/tools/mahoyo/steamsave.py`. `?save100` in the address does the same.
+- **Language.** Five languages are supported: `pt` (Português), `en` (English), `ja` (日本語), `zc` (简体中文) and `zt` (繁體中文). The opening launcher and Config's text page switch languages, and `?lang=pt|en|ja|zc|zt` chooses one for a single visit. Portuguese uses the English edition's scripts with the fan translation's lines, interface art, redrawn pictures and diacritic glyphs.
+- **Saves.** Bookmarks as the game has them: nine pages of four, and the QUICK page with the quick save and automatic saves, each with its thumbnail, kept in IndexedDB. The opening launcher's Save Data dialog exports and imports the port's JSON backup and imports bookmarks from PC `.sud` files and Switch `savedata000`.
+- **Extras, Tea Time, WIK & Ploys balloons.** Extra from the title opens Archive (20 books / 73 entries), CG mode (401 thumbnails / 21 pages) and Sound mode (57 tracks). Chapter intermissions show the Tea Time screen (`X13c`), WIK mode includes the 14-suspect visual selector (`X164`), and `nz1`–`nz6` render their speech balloons (`nz13/19/26`).
+- **The 100% save.** Extra → 100% Save (or Save Data on the opening launcher, or `?save100`) marks every line as read, unlocks all Extras, raises every global flag the scripts raise, and fills empty bookmarks from `save100.json`.
 
 ## Under the hood
 
@@ -95,7 +96,7 @@ Everything in `web/assets` is made from the Steam release by one command, which 
 python -X utf8 web-dev/tools/mahoyo/build.py --jobs 10
 ```
 
-Its steps are `switch tables scripts text images ui uiart audio voices movies case sizes layers clean`, and any of them can be named alone. It needs Python 3.11 with Pillow, NumPy and PyAV, the game (`MAHOYO_GAME`), the Portuguese translation's repository (`MAHOYO_PTBR`) and, for the `switch` step, the Nintendo Switch release's update with the keys to read it (`MAHOYO_SWITCH`): the motion tracks and colour presets are kept in the Switch build's executable, where the PC build keeps them encrypted.
+Its steps are `switch tables scripts msgindex text font images ui uiart balloons audio voices movies zh case sizes layers clean`, and any of them can be named alone. It needs Python 3.11 with Pillow, NumPy, fontTools and PyAV, the game (`MAHOYO_GAME`), the Portuguese translation's repository (`MAHOYO_PTBR`) and, for the `switch` step, the Nintendo Switch release's update with the keys to read it (`MAHOYO_SWITCH`): the motion tracks and colour presets are kept in the Switch build's executable, where the PC build keeps them encrypted.
 
 ### Testing
 

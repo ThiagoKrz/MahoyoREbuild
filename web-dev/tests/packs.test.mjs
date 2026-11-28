@@ -69,8 +69,8 @@ test("the packs on disk are whole: every pack the index names is there at the si
     assert.match(pack, /^(voice|se|sys)-[0-9a-f]{10}\.pack$/, "named by its content, so it can be kept for good");
     assert.ok(size <= 1_500_000 || items.length === 2, `${pack} is ${size}`);
   }
-  assert.deepEqual(kinds, { voice: 16460, se: 1284, sys: 9 });
-  assert.ok(index.packs.length < 17753 / 20, `${index.packs.length} packs: a player asks for at least twenty times fewer files`);
+  assert.deepEqual(kinds, { voice: 9099, se: 834, sys: 7 });
+  assert.ok(index.packs.length < 9940 / 20, `${index.packs.length} packs: a player asks for at least twenty times fewer files`);
 });
 
 test("the preloader says when the first screens' files are in, and how far along they are", async () => {
