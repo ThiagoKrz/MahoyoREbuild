@@ -194,9 +194,12 @@ document.addEventListener("visibilitychange", () => {
   if (!audio.ctx) return;
   if (document.hidden) audio.ctx.suspend(); else audio.ctx.resume();
 });
-addEventListener("pagehide", () => { autosave(); vm.saveRead(); if (audio.ctx) audio.ctx.close(); });
+addEventListener("pagehide", () => { globalThis.appSuspend(); if (audio.ctx) audio.ctx.close(); });
 // The Android app calls this when it goes to the background, the desktop app when its window closes: the automatic save.
-globalThis.appSuspend = () => { autosave(); vm.saveRead(); };
+globalThis.appSuspend = () => {
+  vm.saveRead();
+  return autosave();
+};
 // Android's Back: what the right button does (mahoyo/ui.js back, or the system menu over the story).
 globalThis.appBack = () => {
   if (ui.open) { ui.back(); return; }
@@ -346,16 +349,22 @@ const AUTO_SLOTS = 20;
 async function autosave() {
   const p = vm.savePoint;
   if (!p || !(vm.running || vm.restoring)) return false;
-  const list = (await store.get("autosaves")) || [];
-  if (list[0] && list[0].script === p.script && list[0].pc === p.pc) return false;
-  const s = { ...p, html: compactHtml(p.html), auto: true, vars: markSaved(p.vars), when: Date.now(), lang: LANG };
-  s.thumb = thumbnail();
-  s.note = p.noteText ?? ((p.page || []).at(-1) || "");
-  list.unshift(s);
-  list.length = Math.min(list.length, AUTO_SLOTS);
-  await store.set("autosaves", list);
-  ui.popup?.("autosave");
-  return true;
+  let written;
+  try {
+    const s = { ...p, html: compactHtml(p.html), auto: true, vars: markSaved(p.vars), when: Date.now(), lang: LANG };
+    s.thumb = thumbnail();
+    s.note = p.noteText ?? ((p.page || []).at(-1) || "");
+    written = await store.mutate("autosaves", (list) => {
+      const previous = list ?? [];
+      if (previous[0]?.script === s.script && previous[0]?.pc === s.pc) return;
+      return [s, ...previous.slice(0, AUTO_SLOTS - 1)];
+    });
+  } catch (e) {
+    toast(e.message, 4000);
+    return false;
+  }
+  if (written) ui.popup?.("autosave");
+  return written;
 }
 function loadSave(s) {
   if (s.jump) { loadJump(s); return; }

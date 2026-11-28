@@ -463,7 +463,13 @@ export class MahoyoUI {
     const s = this.env.makeSave();
     if (!s) { this.sound("unable"); this.env.toast(this.word("noPoint")); return; }
     if (!(await this.confirm(this.word(old ? "overwriteAsk" : "saveAsk")))) return;
-    await store.set(`slot.${n}`, s);
+    try {
+      await store.set(`slot.${n}`, s);
+    } catch (e) {
+      this.sound("unable");
+      this.env.toast(e.message, 4000);
+      return;
+    }
     this.sound("book");
     refresh();
   }
