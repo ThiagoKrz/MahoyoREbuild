@@ -33,8 +33,8 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
 
 ### Passo 1 — separar os testes do Tsukihime (FEITO)
 - Commit `418d33b`: `.gitattributes` com `* text=auto eol=lf`. Com `core.autocrlf=true` (Windows) os arquivos saíam com
-  CRLF e ~27 testes que leem o código-fonte com regex falhavam por isso (não por causa do Mahoyo). Para o efeito valer
-  num checkout já existente: apagar os arquivos versionados e `git checkout -- .` (ou clonar de novo).
+  CRLF e ~27 testes que leem o código-fonte com regex falhavam por isso (não por causa do Mahoyo).
+  Um checkout novo já aplica essa configuração.
 - Commit `98614fa`: os 23 arquivos de teste com falhas foram para `web-dev/tests/tsukihime/` (caminhos relativos
   corrigidos). Ficam em `web-dev/tests/` os 19 que passam inteiros contra o Mahoyo (motor compartilhado: animation,
   colours, effects, screenfx, text-window, skipstop, uifx, packs, ...).

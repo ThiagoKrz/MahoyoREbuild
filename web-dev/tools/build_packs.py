@@ -22,6 +22,7 @@ import hashlib
 import json
 import os
 import sys
+from pathlib import Path
 
 TARGET = 1_500_000          # bytes a pack is filled to; a file that would take it past this starts the next
 KINDS = ("voice", "se", "sys")
@@ -39,7 +40,10 @@ def matches_name(folder, name):
     expected = os.path.splitext(name)[0].rsplit("-", 1)[-1]
     try:
         with open(os.path.join(folder, name), "rb") as source:
-            return hashlib.file_digest(source, "sha1").hexdigest()[:10] == expected
+            digest = hashlib.sha1()
+            for block in iter(lambda: source.read(1 << 20), b""):
+                digest.update(block)
+            return digest.hexdigest()[:10] == expected
     except OSError:
         return False
 
@@ -115,7 +119,7 @@ def build(assets=ASSETS, write=True):
     out = os.path.join(assets, "pack")
     entries, wanted, total = [], set(), 0
     for kind, files in plan(assets):
-        data = b"".join(open(path, "rb").read() for _, path, _ in files)
+        data = b"".join(Path(path).read_bytes() for _, path, _ in files)
         name = f"{kind}-{hashlib.sha1(data).hexdigest()[:10]}.pack"
         listing = []
         for file, _, size in files:
@@ -135,8 +139,8 @@ def build(assets=ASSETS, write=True):
     wanted |= {index_name, "index.json"}
     if write:
         os.makedirs(out, exist_ok=True)
-        open(os.path.join(out, index_name), "wb").write(index)
-        open(os.path.join(out, "index.json"), "wb").write(pointer)
+        (Path(out) / index_name).write_bytes(index)
+        (Path(out) / "index.json").write_bytes(pointer)
         for old in os.listdir(out):          # packs and indexes of an earlier build
             if old not in wanted and (old.endswith(".pack") or old.endswith(".json") or old.endswith(".part")):
                 os.remove(os.path.join(out, old))
