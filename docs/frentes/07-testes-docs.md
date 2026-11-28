@@ -48,7 +48,7 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
 - A suíte cobre saltos e escolhas da VM, composição de sprites por tabela de expressões, imagens empilhadas, idiomas e armazenamento de saves. A verificação estática cruza também as instruções dos 250 scripts com as tabelas e os arquivos locais de imagem e áudio.
 ### Passo 3 — smoketest do runtime (FEITO)
 - `python web-dev/tools/dev_server.py 8707` e `http://127.0.0.1:8707/smoketest.html?lang=en`. O teste usa a VM do Mahoyo, avança pela primeira opção de cada escolha e termina cada passagem no fim do script ou no primeiro salto para fora dele.
-- Edge headless: 250 scripts, 301.156 instruções e 25 escolhas, sem opcode desconhecido, aviso, loop ou exceção. O teste estático de arquivos da etapa anterior confere as referências de imagem e áudio, inclusive nas alternativas que o smoketest não percorre.
+- Edge headless: 250 scripts, 301.156 instruções e 25 escolhas, sem opcode desconhecido, aviso, loop ou exceção. Uma requisição local de script falhou antes da resposta HTTP e passou na repetição automática. As repetições ficam no relatório. O teste estático de arquivos da etapa anterior confere as referências de imagem e áudio, inclusive nas alternativas que o smoketest não percorre.
 ### Passo 4 — empacotador de áudio (VALIDADO COM FIXTURE)
 - A verificação passou com três pacotes e quatro arquivos sintéticos. Confirmados a ordem de primeiro uso, o índice, a leitura dos tamanhos e a detecção e correção de um pacote corrompido do mesmo tamanho.
 - O scan em modo leitura de `python -X utf8 web-dev/tools/build_packs.py --check` calculou 9.940 arquivos em 132 pacotes. O diretório compartilhado ainda não tem o índice nem os pacotes.

@@ -13,8 +13,10 @@ export async function run(vm, log) {
   vm.audio.ctx = null;
   vm.gfx.load = async () => ({ tex: null, w: 2, h: 2, nw: 2, nh: 2 });
 
-  const stats = { scripts: 0, ops: 0, choices: 0, loops: 0 };
-  const problems = { unknown: Object.create(null), warnings: Object.create(null), errors: Object.create(null) };
+  const stats = { scripts: 0, ops: 0, choices: 0, loops: 0, fetchRetries: 0 };
+  const problems = {
+    unknown: Object.create(null), warnings: Object.create(null), errors: Object.create(null), retries: Object.create(null),
+  };
   let script = "init", pc = null;
   const note = (kind, message) => {
     const group = problems[kind], entry = group[message];
@@ -26,6 +28,19 @@ export async function run(vm, log) {
   console.error = (...a) => note("errors", a.map(String).join(" "));
   vm.warn = (op) => note("warnings", `not implemented: ${op}`);
   vm.onChoice = async () => { stats.choices++; return 0; };
+  // A brief localhost connection reset can reject fetch before any HTTP response. Retry only asset GETs,
+  // leaving HTTP responses, JSON parsing and interpreter errors to their normal reporting.
+  const fetchOnce = globalThis.fetch;
+  globalThis.fetch = async (resource, options) => {
+    try { return await fetchOnce(resource, options); }
+    catch (e) {
+      if (!(e instanceof TypeError) || typeof resource !== "string" || !resource.startsWith("/assets/") || (options?.method && options.method !== "GET")) throw e;
+      stats.fetchRetries++;
+      note("retries", resource);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      return fetchOnce(resource, options);
+    }
+  };
   try {
     await vm.init();
     for (const [index, name] of vm.index.names.entries()) {
@@ -84,6 +99,7 @@ export async function run(vm, log) {
       }
     }
   } finally {
+    globalThis.fetch = fetchOnce;
     console.warn = warn;
     console.error = error;
   }
