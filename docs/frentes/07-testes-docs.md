@@ -52,6 +52,10 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
 ### Passo 4 — empacotador de áudio (VALIDADO COM FIXTURE)
 - A verificação passou com três pacotes e quatro arquivos sintéticos. Confirmados a ordem de primeiro uso, o índice, a leitura dos tamanhos e a detecção e correção de um pacote corrompido do mesmo tamanho.
 - O scan em modo leitura de `python -X utf8 web-dev/tools/build_packs.py --check` calculou 9.940 arquivos em 132 pacotes. O diretório compartilhado ainda não tem o índice nem os pacotes.
-- Próximo passo: documentar a execução dos testes, atualizar os créditos e registrar os arquivos de limpeza.
+### Passo 5 — documentação e diagnóstico de limpeza (FEITO)
+- O README agora traz os comandos da suíte e do smoketest e credita loicfrance. O repositório de origem não apresenta licença declarada. [mahoyo_tools](https://github.com/loicfrance/mahoyo_tools)
+- A suíte Python usa arquivos sintéticos em diretório temporário. `python -B web-dev/tests/mahoyo/test_build_packs.py`.
+- Identificados na junção `movie/opening.mp4.tmp.mp4` (1.572.912 bytes), `gallery.json` (9 bytes) e `flowchart.json` (13 bytes). Os dois JSON ainda são carregados por `VM.init()` e emitidos por `build.py`. O runtime legado do Tsukihime fica disponível às demais frentes.
+- Próximo passo de integração: repetir a suíte e o smoketest no checkout de integração. O empacotamento dos arquivos de áudio locais e a limpeza dos arquivos compartilhados seguem pendentes.
 
 ## Conferir no original
