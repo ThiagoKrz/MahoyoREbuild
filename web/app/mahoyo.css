@@ -103,3 +103,26 @@ html.ja .m-log-text { font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Se
 @keyframes m-popin { from { opacity: 0; transform: translateX(-80px); } to { opacity: 1; transform: none; } }
 .m-notice { position: absolute; right: 40px; bottom: 36px; font: 26px "Gelasio Bundled", serif; color: #e8f4f6; background: rgba(4, 16, 22, .85); padding: 10px 22px; border: 1px solid rgba(120, 220, 240, .5); }
 .m-flip { transform: scaleX(-1); }
+
+/* ---- Ploys speech balloons (nz1-nz6, mahoyo/balloons.js) -------------------------------------------------------- */
+/* Cream speech bubbles (nz13/19/26 x CC/LB/LU/RB/RU): dark ink, 82 px row pitch (native 0x1b6d4). */
+#text.balloon { line-height: 82px; color: #241d17; text-shadow: none; letter-spacing: .1px; }
+html.ja #text.balloon { line-height: 82px; color: #241d17; text-shadow: none; }
+
+/* ---- Tea Time intermission (teatime1..c, mahoyo/teatime.js) ----------------------------------------------------- */
+.m-teatime { background: transparent; }
+.m-teatime-menu { position: absolute; right: 48px; bottom: 52px; display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
+.m-teatime-btn { position: relative; transition: transform .12s ease-out, filter .12s ease-out; }
+.m-teatime-btn:focus, .m-teatime-btn:hover { transform: translateX(-8px); filter: drop-shadow(0 0 8px rgba(216, 192, 138, .65)); }
+
+/* ---- WIK 14-suspect visual selection (wik_select_v / wik_select_y, mahoyo/wik.js) ------------------------------- */
+.m-wik-select { background: rgba(6, 10, 14, .78); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; }
+.m-wik-header { font: 400 44px/1.2 "Gelasio Bundled", "Yu Mincho", serif; letter-spacing: 6px; color: #eef8fa;
+  text-shadow: 0 0 12px rgba(120, 220, 240, .75), 0 2px 6px #000; }
+.m-wik-grid { display: grid; grid-template-columns: repeat(7, 232px); grid-template-rows: repeat(2, 430px); gap: 18px 20px; }
+.m-wik-card { position: relative; width: 232px; height: 430px; padding: 0; border: 2px solid rgba(160, 230, 240, .25);
+  border-radius: 6px; background: rgba(10, 18, 24, .65); overflow: hidden; cursor: pointer; outline: none;
+  display: flex; align-items: flex-end; justify-content: center; transition: transform .14s ease-out, border-color .14s, box-shadow .14s; }
+.m-wik-card.lit, .m-wik-card:focus, .m-wik-card:hover { transform: translateY(-8px) scale(1.03); border-color: #9ff0ff;
+  box-shadow: 0 0 20px rgba(120, 220, 240, .75), 0 10px 24px rgba(0, 0, 0, .7); z-index: 2; }
+.m-wik-portrait { max-width: 100%; max-height: 100%; width: auto; height: 100%; object-fit: contain; pointer-events: none; }

@@ -14,6 +14,9 @@ import { LANG, ORIG, langReady } from "../lang.js";
 import { HOST } from "../apphost.js";
 import { Preloader, movieUrl } from "../preload.js";
 import { store } from "./store.js";
+import { installBalloons } from "./balloons.js";
+import { openTeaTime } from "./teatime.js";
+import { openWikSuspectSelect } from "./wik.js";
 
 const $ = (id) => document.getElementById(id);
 const stage = $("stage");
@@ -32,7 +35,7 @@ const gfx = (() => {
   }
 })();
 const audio = new Audio();
-const text = new TextBox();
+const text = installBalloons(new TextBox(), { orig: ORIG });
 
 function toast(msg, ms = 2000) {
   const t = $("toast");
@@ -113,6 +116,8 @@ function playMovie(name, opts = {}) {
 const vm = new MahoyoVM({
   gfx, audio, text, onWait, playMovie, toast,
   onChoice: (list) => ui.choices(list),
+  onTeaTime: (id) => openTeaTime({ ui, id }),
+  onWikSelect: (count) => openWikSuspectSelect({ ui, count }),
   onConfirm: (question) => ui.confirm(question),
   onChoiceCancel: () => ui.cancelChoice?.(),
   onSkipEnd: () => setSkip(false),

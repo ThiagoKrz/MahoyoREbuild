@@ -17,10 +17,11 @@ import { blurName } from "../transform.js";
 
 const num = (s) => (s === undefined || s === "" || s === null ? undefined : Number(s));
 
-// Mahoyo's commands that change nothing the port shows (chapter marks, read marks, the archive's and tea time's bookkeeping, the debug menu's).
-const QUIET = ["CHPT", "RDST", "SELC", "STCM", "X111", "X112", "X118", "X120", "X121", "X122", "X138", "X13c", "X14b", "X154", "X158",
-  "X164", "X220", "X221", "X222", "X223", "X228", "X258", "X259", "X25b", "X274", "X279", "X27a", "X300", "X340", "X341", "X380", "X381",
+// Mahoyo's commands that change nothing the port shows (chapter marks, read marks, the archive's bookkeeping, the debug menu's).
+const QUIET = ["CHPT", "RDST", "SELC", "STCM", "X111", "X112", "X118", "X120", "X121", "X122", "X138", "X14b", "X154", "X158",
+  "X220", "X221", "X222", "X223", "X228", "X258", "X259", "X25b", "X274", "X279", "X27a", "X300", "X340", "X341", "X380", "X381",
   "X390", "X391", "X392", "X3a0", "X3a1"];
+const MAHOYO_WINDOW_VARS = new Set(["F1108", "F1109"]);
 
 export class MahoyoVM extends VM {
   constructor(opts) {
@@ -28,6 +29,9 @@ export class MahoyoVM extends VM {
     this.nextScript = null;
     this.nextLabel = "";
     this.selRows = [];
+    this.wikSelectPending = false;
+    this.onTeaTime = opts.onTeaTime || null;
+    this.onWikSelect = opts.onWikSelect || null;
     for (const op of QUIET) if (!this[`op_${op}`]) this[`op_${op}`] = () => {};
   }
 
@@ -37,6 +41,21 @@ export class MahoyoVM extends VM {
     try { this.gfx.faces = await (await fetch("/assets/faces.json")).json(); } catch { this.gfx.faces = {}; }
     // pictures with their four languages stacked (renderer.js upload)
     try { this.gfx.stacks = await (await fetch("/assets/stacks.json")).json(); } catch { this.gfx.stacks = {}; }
+  }
+
+  setVar(k, v) {
+    super.setVar(k, v);
+    if (MAHOYO_WINDOW_VARS.has(k)) this.applyWindow();
+  }
+
+  applyWindow() {
+    const g = (k) => this.getVar(k);
+    this.text.setWindow?.({
+      style: g("F1105"), x: g("F1106"), y: g("F1107"), rows: g("F1108"), enStyle: g("F1109"),
+      style2: g("F1111"), x2: g("F1112"), y2: g("F1113"),
+    });
+    if (!!this.text.intro !== (g("F1104") === 1)) this.text.setIntro?.(g("F1104") === 1);
+    this.text.noteOn = g("F1110") >= 1;
   }
 
   getVar(k) {
@@ -55,7 +74,11 @@ export class MahoyoVM extends VM {
 
   // ---- jumps ----------------------------------------------------------------------------------------------
   op_JPLB(label) { this.nextLabel = label && label !== "0" ? label : ""; }
-  op_JPSC(name) { this.nextScript = String(name || "").toLowerCase() || null; }
+  // In Mahoyo's CHS bytecode (wik_select_*, test_script, archive, teatime*), JPSC (0x0F3) jumps immediately using nextLabel.
+  async op_JPSC(name) {
+    this.nextScript = String(name || "").toLowerCase() || null;
+    if (this.nextScript) return this.op_JPGO();
+  }
   async op_JPGO() {
     const name = this.nextScript, label = this.nextLabel;
     this.nextScript = null;
@@ -82,6 +105,8 @@ export class MahoyoVM extends VM {
   }
   op_WREL() {
     if (this.text.pagePending) { this.text.pagePending = false; this.text.clear(); }
+    // Single-row Ploys balloons (F1108 = 1) emit a leading WREL before MSG; balloonLayout already centres them on y.
+    if (this.text.balloon && !this.text.lines.length) return;
     this.text.addBreak(1);
   }
   // CLO4 / CLO5 with -1: the window's own time
@@ -117,17 +142,47 @@ export class MahoyoVM extends VM {
   // ---- variables ------------------------------------------------------------------------------------------
   op_RAND(k, n) { this.setVar(k, Math.floor(Math.random() * ((num(n) ?? 0) + 1))); }
 
+  // ---- tea time & WIK choices -----------------------------------------------------------------------------
+  // X13c(id): chapter intermission Tea Time screen (teatime1..c, id = 1..13).
+  async op_X13c(id) {
+    this.endInstant();
+    if (this.skipUntil) return;
+    if (this.skip) this.onSkipEnd?.();
+    this.remember?.(true);
+    const choice = this.onTeaTime ? await this.onTeaTime(num(id) ?? 1) : "next";
+    if (choice === "title") {
+      this.pc = this.script.ops.length;
+    }
+  }
+
+  // X164: WIK 14-suspect visual culprit selection (wik_select_v / wik_select_y), immediately followed by SELS.
+  op_X164() { this.wikSelectPending = true; }
+
   // ---- choices --------------------------------------------------------------------------------------------
   op_SELR(slot, id) { this.selRows.push({ slot: num(slot) ?? this.selRows.length, text: this.textOf(id) }); }
-  async op_SELS(count, _x, ...targets) {
+  async op_SELS(_mode, _x, ...targets) {
     this.endInstant();
-    const rows = this.selRows.slice(0, num(count) || this.selRows.length);
+    const wikSelect = this.wikSelectPending;
+    this.wikSelectPending = false;
+    const rows = this.selRows.slice();
     this.selRows = [];
+    if (wikSelect && !rows.length) {
+      const valid = targets.filter((t) => t && t !== "-1");
+      if (!valid.length) return;
+      this.choosing = { pc: this.pc - 1, list: valid.map((_, i) => ({ value: i, text: `Suspect ${i + 1}` })) };
+      this.remember?.(true);
+      const n = this.skipUntil ? 0 : (this.onWikSelect ? await this.onWikSelect(valid.length) : 0);
+      this.choosing = null;
+      this.lastChoice = n;
+      const label = valid[n] ?? valid[0];
+      if (label && this.script.labels[label] !== undefined) this.goto(label);
+      return;
+    }
     if (!rows.length) return;
     this.choosing = { pc: this.pc - 1, list: rows.map((r) => ({ value: r.slot, text: r.text })) };
     this.remember?.(true);
     this.text.logChoice?.(rows.map((r) => r.text), this.rowSkips());
-    const n = this.onChoice ? await this.onChoice(rows.map((r) => ({ label: r.text, locked: false }))) : 0;
+    const n = this.skipUntil ? 0 : (this.onChoice ? await this.onChoice(rows.map((r) => ({ label: r.text, locked: false }))) : 0);
     this.choosing = null;
     this.lastChoice = n;
     const label = targets[rows[n]?.slot ?? n];
