@@ -1,12 +1,23 @@
 /* mahoyo.css - WITCH ON THE HOLY NIGHT over the port's style.css: the story's text in Mahoyo's dark band (the text window art,
    txtwindow00_en, drawn by the renderer: textbox.js), its marks, and the screens of mahoyo/ui.js. */
-:root { --story-font: "Gelasio Bundled", Georgia, "Times New Roman", serif; --story-size: 39px; --m-gold: #d8c08a; --m-line: rgba(216, 192, 138, .55); }
+/* Original game story fonts extracted from data00100.hfa + PT-BR patch (web-dev/tools/mahoyo/font.py). */
+@font-face { font-family: "Mahoyo Story"; src: url("/assets/fonts/mahoyo-en.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Mahoyo Story"; src: url("/assets/fonts/mahoyo-en-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "Mahoyo Font3"; src: url("/assets/fonts/mahoyo-en-font3.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "Mahoyo Story JA"; src: url("/assets/fonts/mahoyo-ja.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
 
-/* The page of text: Mahoyo sets a whole page in the band, a line under the other, up to about sixteen rows. */
-#text, .logpage { left: 250px; top: 92px; width: 1420px; line-height: 58px; letter-spacing: .2px;
+:root { --story-font: "Mahoyo Story", "Gelasio Bundled", Georgia, "Times New Roman", serif;
+  --story-font-ja: "Mahoyo Story JA", "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  --story-size: 39px; --m-gold: #d8c08a; --m-line: rgba(216, 192, 138, .55); }
+
+/* The page of text: Mahoyo sets a whole page in the band, a line under the other, up to about sixteen rows.
+   Dimensions match txtwindow00_en (dark band x=147..1773) and txtwindow00 (dark band x=239..1677); letter-spacing is 0
+   because the WOFF2 hmtx advances carry the exact CCIT glyph widths from Font010000.ccit / Font000000.ccit. */
+#text, .logpage { left: 250px; top: 92px; width: 1420px; line-height: 58px; letter-spacing: 0;
   text-shadow: 0 0 3px #000, 0 0 7px rgba(0, 0, 0, .9), 0 2px 4px rgba(0, 0, 0, .9), 0 0 16px rgba(0, 0, 0, .6); }
-html.ja :is(#text, .logpage) { left: 300px; top: 92px; width: 1320px; font-size: 40px; line-height: 60px; white-space: pre-wrap; line-break: strict; letter-spacing: 1px; }
-html.ja :is(#text, .logpage) rt { font-size: .45em; }
+#text.font3, .logpage.font3 { font-family: "Mahoyo Font3", var(--story-font); }
+html.ja :is(#text, .logpage) { left: 300px; top: 92px; width: 1320px; font-family: var(--story-font-ja); font-size: 40px; line-height: 60px; white-space: pre-wrap; line-break: strict; letter-spacing: 0; }
+html.ja :is(#text, .logpage) rt { font-family: var(--story-font-ja); font-size: .45em; }
 
 /* the waiting marks: Mahoyo's own (DISP: lineBreak, pageBreak) */
 /* (mahoyo/ui.js marks animates lineBreak_a / pageBreak_a frame by frame) */

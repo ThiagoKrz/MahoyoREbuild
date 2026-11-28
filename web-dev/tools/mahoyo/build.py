@@ -691,6 +691,11 @@ def step_layers():
     say(f"layers: pt {len(pt)}, ja {len(ja)}")
 
 
+def step_font():
+    from mahoyo.font import extract_fonts
+    extract_fonts(hfa_read, PTBR, os.path.join(OUT, "fonts"), say=say)
+
+
 def step_clean():
     for p in ("pack", "needed.json"):
         q = os.path.join(OUT, p)
@@ -700,7 +705,7 @@ def step_clean():
             os.remove(q)
 
 
-STEPS = ["switch", "tables", "scripts", "text", "images", "ui", "uiart", "audio", "voices", "movies", "case", "sizes", "layers", "clean"]
+STEPS = ["switch", "tables", "scripts", "text", "font", "images", "ui", "uiart", "audio", "voices", "movies", "case", "sizes", "layers", "clean"]
 
 
 def main():
