@@ -5,13 +5,15 @@
 import { Renderer } from "./js/renderer.js";
 import { Audio } from "./js/audio.js";
 import { TextBox } from "./js/textbox.js";
-import { VM } from "./js/vm.js";
+import { MahoyoVM } from "./js/mahoyo/vm.js";
 import { run } from "./js/smoketest.js";
-const gfx = new Renderer(document.getElementById("gl"));
-const vm = new VM({ gfx, audio: new Audio(), text: new TextBox(), onChoice: async () => 0, playMovie: async () => {}, onWait: () => {}, toast: () => {} });
-await vm.init();
 const o = document.getElementById("o");
-const r = await run(vm, gfx, (s) => { o.textContent = s; });
-o.textContent = JSON.stringify(r, null, 1);
-window.result = r;
+try {
+  const gfx = new Renderer(document.getElementById("gl"));
+  const vm = new MahoyoVM({ gfx, audio: new Audio(), text: new TextBox(), onChoice: async () => 0, playMovie: async () => {}, onWait: () => {}, toast: () => {} });
+  window.result = await run(vm, (s) => { o.textContent = s; });
+} catch (e) {
+  window.result = { fatal: e.message };
+}
+o.textContent = JSON.stringify(window.result, null, 2);
 </script></body>

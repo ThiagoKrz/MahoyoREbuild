@@ -46,6 +46,9 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
 
 ### Passo 2 — testes próprios do Mahoyo (FEITO)
 - A suíte cobre saltos e escolhas da VM, composição de sprites por tabela de expressões, imagens empilhadas, idiomas e armazenamento de saves. A verificação estática cruza também as instruções dos 250 scripts com as tabelas e os arquivos locais de imagem e áudio.
-- Próximo passo: adaptar o smoketest à VM do Mahoyo e executá-lo pelo servidor de desenvolvimento.
+### Passo 3 — smoketest do runtime (FEITO)
+- `python web-dev/tools/dev_server.py 8707` e `http://127.0.0.1:8707/smoketest.html?lang=en`. O teste usa a VM do Mahoyo, avança pela primeira opção de cada escolha e termina cada passagem no fim do script ou no primeiro salto para fora dele.
+- Edge headless: 250 scripts, 301.156 instruções e 25 escolhas, sem opcode desconhecido, aviso, loop ou exceção. O teste estático de arquivos da etapa anterior confere as referências de imagem e áudio, inclusive nas alternativas que o smoketest não percorre.
+- Próximo passo: verificar os pacotes de áudio com uma fixture e revisar os créditos e a limpeza.
 
 ## Conferir no original
