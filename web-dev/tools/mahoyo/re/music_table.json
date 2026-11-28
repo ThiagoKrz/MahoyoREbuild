@@ -1,0 +1,470 @@
+{
+  "source": "main.nso",
+  "table_addr": "0x25f318",
+  "record_size": 24,
+  "count": 56,
+  "title_bgm": {
+    "fn": "0x6b2b0",
+    "default_bgm_id": 65,
+    "post_clear_bgm_id": 42,
+    "condition_fn": "0x6b1d0"
+  },
+  "unlock": {
+    "bitmap_got": "0x631680",
+    "bit_offset": 3200,
+    "max_bgm_id": 519,
+    "set_fn": "0x45ac0",
+    "check_fn": "0x574f0",
+    "note": "MPLY and Title screen call 0x45ac0(bgm_id), setting bit ((bgm_id + 0xc80) & 7) in bitmap[(bgm_id + 0xc80) >> 3]."
+  },
+  "tracks": [
+    {
+      "index": 0,
+      "bgm_id": 2,
+      "page": 0,
+      "row": 0,
+      "duration_sec": 193,
+      "composer_id": 4
+    },
+    {
+      "index": 1,
+      "bgm_id": 3,
+      "page": 0,
+      "row": 1,
+      "duration_sec": 134,
+      "composer_id": 4
+    },
+    {
+      "index": 2,
+      "bgm_id": 4,
+      "page": 0,
+      "row": 2,
+      "duration_sec": 304,
+      "composer_id": 4
+    },
+    {
+      "index": 3,
+      "bgm_id": 5,
+      "page": 0,
+      "row": 3,
+      "duration_sec": 192,
+      "composer_id": 4
+    },
+    {
+      "index": 4,
+      "bgm_id": 6,
+      "page": 0,
+      "row": 4,
+      "duration_sec": 174,
+      "composer_id": 4
+    },
+    {
+      "index": 5,
+      "bgm_id": 7,
+      "page": 0,
+      "row": 5,
+      "duration_sec": 308,
+      "composer_id": 4
+    },
+    {
+      "index": 6,
+      "bgm_id": 8,
+      "page": 0,
+      "row": 6,
+      "duration_sec": 117,
+      "composer_id": 4
+    },
+    {
+      "index": 7,
+      "bgm_id": 9,
+      "page": 0,
+      "row": 7,
+      "duration_sec": 303,
+      "composer_id": 4
+    },
+    {
+      "index": 8,
+      "bgm_id": 10,
+      "page": 0,
+      "row": 8,
+      "duration_sec": 115,
+      "composer_id": 4
+    },
+    {
+      "index": 9,
+      "bgm_id": 11,
+      "page": 0,
+      "row": 9,
+      "duration_sec": 122,
+      "composer_id": 4
+    },
+    {
+      "index": 10,
+      "bgm_id": 12,
+      "page": 0,
+      "row": 10,
+      "duration_sec": 145,
+      "composer_id": 4
+    },
+    {
+      "index": 11,
+      "bgm_id": 13,
+      "page": 0,
+      "row": 11,
+      "duration_sec": 126,
+      "composer_id": 4
+    },
+    {
+      "index": 12,
+      "bgm_id": 14,
+      "page": 0,
+      "row": 12,
+      "duration_sec": 138,
+      "composer_id": 4
+    },
+    {
+      "index": 13,
+      "bgm_id": 15,
+      "page": 0,
+      "row": 13,
+      "duration_sec": 122,
+      "composer_id": 4
+    },
+    {
+      "index": 14,
+      "bgm_id": 16,
+      "page": 0,
+      "row": 14,
+      "duration_sec": 145,
+      "composer_id": 4
+    },
+    {
+      "index": 15,
+      "bgm_id": 17,
+      "page": 0,
+      "row": 15,
+      "duration_sec": 122,
+      "composer_id": 4
+    },
+    {
+      "index": 16,
+      "bgm_id": 18,
+      "page": 0,
+      "row": 16,
+      "duration_sec": 197,
+      "composer_id": 4
+    },
+    {
+      "index": 17,
+      "bgm_id": 19,
+      "page": 0,
+      "row": 17,
+      "duration_sec": 118,
+      "composer_id": 4
+    },
+    {
+      "index": 18,
+      "bgm_id": 20,
+      "page": 0,
+      "row": 18,
+      "duration_sec": 126,
+      "composer_id": 4
+    },
+    {
+      "index": 19,
+      "bgm_id": 45,
+      "page": 2,
+      "row": 2,
+      "duration_sec": 129,
+      "composer_id": 4
+    },
+    {
+      "index": 20,
+      "bgm_id": 21,
+      "page": 0,
+      "row": 20,
+      "duration_sec": 106,
+      "composer_id": 2
+    },
+    {
+      "index": 21,
+      "bgm_id": 22,
+      "page": 1,
+      "row": 0,
+      "duration_sec": 128,
+      "composer_id": 2
+    },
+    {
+      "index": 22,
+      "bgm_id": 23,
+      "page": 1,
+      "row": 1,
+      "duration_sec": 120,
+      "composer_id": 2
+    },
+    {
+      "index": 23,
+      "bgm_id": 24,
+      "page": 1,
+      "row": 2,
+      "duration_sec": 117,
+      "composer_id": 2
+    },
+    {
+      "index": 24,
+      "bgm_id": 25,
+      "page": 1,
+      "row": 3,
+      "duration_sec": 118,
+      "composer_id": 2
+    },
+    {
+      "index": 25,
+      "bgm_id": 26,
+      "page": 1,
+      "row": 4,
+      "duration_sec": 163,
+      "composer_id": 1
+    },
+    {
+      "index": 26,
+      "bgm_id": 27,
+      "page": 1,
+      "row": 5,
+      "duration_sec": 139,
+      "composer_id": 1
+    },
+    {
+      "index": 27,
+      "bgm_id": 28,
+      "page": 1,
+      "row": 6,
+      "duration_sec": 138,
+      "composer_id": 1
+    },
+    {
+      "index": 28,
+      "bgm_id": 29,
+      "page": 1,
+      "row": 7,
+      "duration_sec": 128,
+      "composer_id": 1
+    },
+    {
+      "index": 29,
+      "bgm_id": 30,
+      "page": 1,
+      "row": 8,
+      "duration_sec": 144,
+      "composer_id": 1
+    },
+    {
+      "index": 30,
+      "bgm_id": 31,
+      "page": 1,
+      "row": 9,
+      "duration_sec": 97,
+      "composer_id": 1
+    },
+    {
+      "index": 31,
+      "bgm_id": 32,
+      "page": 1,
+      "row": 10,
+      "duration_sec": 127,
+      "composer_id": 1
+    },
+    {
+      "index": 32,
+      "bgm_id": 33,
+      "page": 1,
+      "row": 11,
+      "duration_sec": 135,
+      "composer_id": 3
+    },
+    {
+      "index": 33,
+      "bgm_id": 34,
+      "page": 1,
+      "row": 12,
+      "duration_sec": 175,
+      "composer_id": 3
+    },
+    {
+      "index": 34,
+      "bgm_id": 35,
+      "page": 1,
+      "row": 13,
+      "duration_sec": 141,
+      "composer_id": 3
+    },
+    {
+      "index": 35,
+      "bgm_id": 36,
+      "page": 1,
+      "row": 14,
+      "duration_sec": 78,
+      "composer_id": 3
+    },
+    {
+      "index": 36,
+      "bgm_id": 37,
+      "page": 1,
+      "row": 15,
+      "duration_sec": 130,
+      "composer_id": 3
+    },
+    {
+      "index": 37,
+      "bgm_id": 38,
+      "page": 1,
+      "row": 16,
+      "duration_sec": 64,
+      "composer_id": 1
+    },
+    {
+      "index": 38,
+      "bgm_id": 39,
+      "page": 1,
+      "row": 17,
+      "duration_sec": 145,
+      "composer_id": 1
+    },
+    {
+      "index": 39,
+      "bgm_id": 40,
+      "page": 1,
+      "row": 18,
+      "duration_sec": 152,
+      "composer_id": 3
+    },
+    {
+      "index": 40,
+      "bgm_id": 41,
+      "page": 1,
+      "row": 19,
+      "duration_sec": 224,
+      "composer_id": 2
+    },
+    {
+      "index": 41,
+      "bgm_id": 42,
+      "page": 1,
+      "row": 20,
+      "duration_sec": 109,
+      "composer_id": 2
+    },
+    {
+      "index": 42,
+      "bgm_id": 43,
+      "page": 2,
+      "row": 0,
+      "duration_sec": 64,
+      "composer_id": 1
+    },
+    {
+      "index": 43,
+      "bgm_id": 44,
+      "page": 2,
+      "row": 1,
+      "duration_sec": 125,
+      "composer_id": 4
+    },
+    {
+      "index": 44,
+      "bgm_id": 46,
+      "page": 2,
+      "row": 3,
+      "duration_sec": 152,
+      "composer_id": 4
+    },
+    {
+      "index": 45,
+      "bgm_id": 47,
+      "page": 2,
+      "row": 4,
+      "duration_sec": 134,
+      "composer_id": 4
+    },
+    {
+      "index": 46,
+      "bgm_id": 48,
+      "page": 2,
+      "row": 5,
+      "duration_sec": 141,
+      "composer_id": 4
+    },
+    {
+      "index": 47,
+      "bgm_id": 49,
+      "page": 2,
+      "row": 6,
+      "duration_sec": 190,
+      "composer_id": 4
+    },
+    {
+      "index": 48,
+      "bgm_id": 51,
+      "page": 2,
+      "row": 7,
+      "duration_sec": 142,
+      "composer_id": 4
+    },
+    {
+      "index": 49,
+      "bgm_id": 50,
+      "page": 2,
+      "row": 8,
+      "duration_sec": 127,
+      "composer_id": 4
+    },
+    {
+      "index": 50,
+      "bgm_id": 59,
+      "page": 2,
+      "row": 9,
+      "duration_sec": 133,
+      "composer_id": 4
+    },
+    {
+      "index": 51,
+      "bgm_id": 60,
+      "page": 2,
+      "row": 10,
+      "duration_sec": 106,
+      "composer_id": 4
+    },
+    {
+      "index": 52,
+      "bgm_id": 61,
+      "page": 2,
+      "row": 11,
+      "duration_sec": 139,
+      "composer_id": 4
+    },
+    {
+      "index": 53,
+      "bgm_id": 62,
+      "page": 2,
+      "row": 12,
+      "duration_sec": 190,
+      "composer_id": 4
+    },
+    {
+      "index": 54,
+      "bgm_id": 63,
+      "page": 2,
+      "row": 13,
+      "duration_sec": 301,
+      "composer_id": 4
+    },
+    {
+      "index": 55,
+      "bgm_id": 65,
+      "page": 2,
+      "row": 14,
+      "duration_sec": 113,
+      "composer_id": 4
+    }
+  ]
+}

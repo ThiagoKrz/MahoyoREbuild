@@ -1,0 +1,707 @@
+{
+  "source": "main.nso",
+  "main_dispatcher_addr": "0x57530",
+  "aux_dispatcher_addr": "0x4ff1c",
+  "commands": {
+    "CHPT": {
+      "opcode": "0x10e",
+      "switch_cmd": "ATSV/CHPT",
+      "nso_addr": "0x583c8",
+      "category": "chapter",
+      "script_count": 182,
+      "arg_lengths": {
+        "1": 182
+      },
+      "sample_files": [
+        "1_0",
+        "1_1",
+        "1_2",
+        "1_3",
+        "1_4"
+      ],
+      "effect": "Marks chapter boundary (args: 1, 2, or 8); triggers auto-save/chapter state in native engine.",
+      "vm_action": "record_chapter"
+    },
+    "RDST": {
+      "opcode": "0x128",
+      "switch_cmd": "RDST",
+      "nso_addr": "0x57b30 -> 0x6ecd0",
+      "category": "unlock",
+      "script_count": 205,
+      "arg_lengths": {
+        "1": 205
+      },
+      "sample_files": [
+        "1_0",
+        "1_1",
+        "1_2",
+        "1_3",
+        "1_4"
+      ],
+      "effect": "Marks scene ID (0..255) as read in system save 256-bit bitmap (*0x6313d8 + 0x104). All 11 ending/extra IDs unlock post-clear title.",
+      "vm_action": "record_rdst"
+    },
+    "SELC": {
+      "opcode": "0x161",
+      "switch_cmd": "SELD/SEWI",
+      "nso_addr": "0x5f320 / 0x5f398",
+      "category": "choice",
+      "script_count": 100,
+      "arg_lengths": {
+        "4": 100
+      },
+      "sample_files": [
+        "test_script",
+        "wik_select_a",
+        "wik_select_b",
+        "wik_select_c",
+        "wik_select_d"
+      ],
+      "effect": "Choice window configuration before SELS (count, style, layout, flags).",
+      "vm_action": "noop"
+    },
+    "STCM": {
+      "opcode": "0x244",
+      "switch_cmd": "STCM/STCL",
+      "nso_addr": "0x5a780 -> 0x42760",
+      "category": "layer",
+      "script_count": 3,
+      "arg_lengths": {
+        "7": 3
+      },
+      "sample_files": [
+        "8dot5",
+        "nz4"
+      ],
+      "effect": "Layer camera/clip movement (3 uses in 8dot5/nz4, always paired with STGS).",
+      "vm_action": "noop"
+    },
+    "X111": {
+      "opcode": "0x111",
+      "switch_cmd": "WTTM/TOMW",
+      "nso_addr": "0x58570 / 0x5ee40",
+      "category": "timing",
+      "script_count": 1,
+      "arg_lengths": {
+        "2": 1
+      },
+      "sample_files": [
+        "nz6"
+      ],
+      "effect": "Extended timed wait with skip-window (nz6 only: 60000ms, 5000ms).",
+      "vm_action": "noop"
+    },
+    "X112": {
+      "opcode": "0x112",
+      "switch_cmd": "VCWT",
+      "nso_addr": "0x583b8",
+      "category": "voice",
+      "script_count": 18,
+      "arg_lengths": {
+        "0": 18
+      },
+      "sample_files": [
+        "1dot5_4",
+        "5b_5",
+        "8_ex",
+        "a_4",
+        "c_10"
+      ],
+      "effect": "Wait for current voice playback to finish (18 uses across chapters).",
+      "vm_action": "noop"
+    },
+    "X118": {
+      "opcode": "0x118",
+      "switch_cmd": "KWRS",
+      "nso_addr": "0x57a74",
+      "category": "wik",
+      "script_count": 8,
+      "arg_lengths": {
+        "0": 8
+      },
+      "sample_files": [
+        "wik_d_3",
+        "wik_n_1_a",
+        "wik_p_1",
+        "wik_r_1",
+        "wik_t_2"
+      ],
+      "effect": "Resets WIK keyword/mystery state counter (*0x6317d0 = 0) between WIK scenes (8 uses, all wik_*).",
+      "vm_action": "noop"
+    },
+    "X120": {
+      "opcode": "0x120",
+      "switch_cmd": "XSOF",
+      "nso_addr": "0x588c8",
+      "category": "staffroll",
+      "script_count": 3,
+      "arg_lengths": {
+        "0": 3
+      },
+      "sample_files": [
+        "d_8",
+        "staffroll",
+        "wik_fin"
+      ],
+      "effect": "Disables skip/auto mode for staffroll/credits (clears *0x631450 and *0x631488; d_8, staffroll, wik_fin).",
+      "vm_action": "noop"
+    },
+    "X121": {
+      "opcode": "0x121",
+      "switch_cmd": "XRSM",
+      "nso_addr": "0x588a0",
+      "category": "staffroll",
+      "script_count": 3,
+      "arg_lengths": {
+        "0": 3
+      },
+      "sample_files": [
+        "d_8",
+        "staffroll",
+        "wik_fin"
+      ],
+      "effect": "Restores normal input/skip state after staffroll/credits (d_8, staffroll, wik_fin).",
+      "vm_action": "noop"
+    },
+    "X122": {
+      "opcode": "0x122",
+      "switch_cmd": "XSKR",
+      "nso_addr": "0x57ddc",
+      "category": "staffroll",
+      "script_count": 4,
+      "arg_lengths": {
+        "2": 4
+      },
+      "sample_files": [
+        "d_8",
+        "wik_fin"
+      ],
+      "effect": "Sets staffroll skip target (rdst_id, target_addr); (-1, -1) disables it. Allows skipping credits if rdst_id is already read.",
+      "vm_action": "noop"
+    },
+    "X138": {
+      "opcode": "0x138",
+      "switch_cmd": "ATSV",
+      "nso_addr": "0x583c8",
+      "category": "unlock",
+      "script_count": 35,
+      "arg_lengths": {
+        "1": 35
+      },
+      "sample_files": [
+        "1_5",
+        "1dot5_1",
+        "1dot5_2",
+        "1dot5_3",
+        "1dot5_4"
+      ],
+      "effect": "Chapter/route clear mark & auto-save trigger (1..14 main chapters, 18..24 nz1..nz6/sp1, 25=1dot5, 26=8dot5; 35 uses).",
+      "vm_action": "record_chapter_clear"
+    },
+    "X13c": {
+      "opcode": "0x13c",
+      "switch_cmd": "TTCT",
+      "nso_addr": "0x57c6c -> 0x73e50",
+      "category": "teatime",
+      "script_count": 13,
+      "arg_lengths": {
+        "1": 13
+      },
+      "sample_files": [
+        "teatime1",
+        "teatime2",
+        "teatime3",
+        "teatime4",
+        "teatime5a"
+      ],
+      "effect": "Tea Time chapter display & unlock (1..13 in teatime1..c). Sets bit (1<<n) in system save +0x34 for n in {1,8,9}; clears skip/auto.",
+      "vm_action": "record_teatime"
+    },
+    "X14b": {
+      "opcode": "0x14b",
+      "switch_cmd": "VCLR",
+      "nso_addr": "0x589f4",
+      "category": "voice",
+      "script_count": 16,
+      "arg_lengths": {
+        "0": 16
+      },
+      "sample_files": [
+        "1dot5_3",
+        "5a_11",
+        "5a_8",
+        "c_10",
+        "wik_d_3"
+      ],
+      "effect": "Clears voice/backlog pending state (16 uses).",
+      "vm_action": "noop"
+    },
+    "X154": {
+      "opcode": "0x154",
+      "switch_cmd": "WNTY",
+      "nso_addr": "0x57d90 -> 0x1abc0",
+      "category": "window",
+      "script_count": 28,
+      "arg_lengths": {
+        "1": 28
+      },
+      "sample_files": [
+        "a_4",
+        "teatime1",
+        "teatime2",
+        "teatime3",
+        "teatime4"
+      ],
+      "effect": "Sets text window style/type (0=teatime/special, 1=standard ADV; writes [0x647478] and [state+0x63e]).",
+      "vm_action": "noop"
+    },
+    "X158": {
+      "opcode": "0x158",
+      "switch_cmd": "ATST",
+      "nso_addr": "0x576bc",
+      "category": "system",
+      "script_count": 16,
+      "arg_lengths": {
+        "1": 16
+      },
+      "sample_files": [
+        "archive",
+        "start_script",
+        "teatime1",
+        "teatime2",
+        "teatime3"
+      ],
+      "effect": "Auto-save / system state guard at top of archive, start_script, teatime1..c, test_script (always arg=1).",
+      "vm_action": "noop"
+    },
+    "X164": {
+      "opcode": "0x164",
+      "switch_cmd": "SELD",
+      "nso_addr": "0x5f320",
+      "category": "choice",
+      "script_count": 2,
+      "arg_lengths": {
+        "4": 2
+      },
+      "sample_files": [
+        "wik_select_v",
+        "wik_select_y"
+      ],
+      "effect": "WIK-specific choice layout config before SELS (2 uses: wik_select_v, wik_select_y).",
+      "vm_action": "noop"
+    },
+    "X220": {
+      "opcode": "0x220",
+      "switch_cmd": "SPRC",
+      "nso_addr": "0x5a984 -> 0x905e0",
+      "category": "graphics",
+      "script_count": 32,
+      "arg_lengths": {
+        "6": 32
+      },
+      "sample_files": [
+        "1_2",
+        "1_3",
+        "1dot5_3",
+        "4_2",
+        "4_3"
+      ],
+      "effect": "Stages multi-tile/blurred sprite pre-render cache (layer, image, bx1, by1, bx2, by2; 32 uses).",
+      "vm_action": "noop"
+    },
+    "X221": {
+      "opcode": "0x221",
+      "switch_cmd": "SPRD",
+      "nso_addr": "0x5a9d0",
+      "category": "graphics",
+      "script_count": 38,
+      "arg_lengths": {
+        "0": 38
+      },
+      "sample_files": [
+        "1_2",
+        "1_3",
+        "1dot5_3",
+        "4_2",
+        "4_3"
+      ],
+      "effect": "Clears/releases sprite pre-render cache (38 uses, paired with X220/X222).",
+      "vm_action": "noop"
+    },
+    "X222": {
+      "opcode": "0x222",
+      "switch_cmd": "SPFC",
+      "nso_addr": "0x5ad50",
+      "category": "graphics",
+      "script_count": 84,
+      "arg_lengths": {
+        "8": 84
+      },
+      "sample_files": [
+        "1_2",
+        "a_4",
+        "c_1",
+        "c_10",
+        "c_13"
+      ],
+      "effect": "Stages sprite/CG composite effect layer (8 args: layer, image, 6 params; 84 uses).",
+      "vm_action": "noop"
+    },
+    "X223": {
+      "opcode": "0x223",
+      "switch_cmd": "SPRD",
+      "nso_addr": "0x5a9d0",
+      "category": "graphics",
+      "script_count": 1,
+      "arg_lengths": {
+        "0": 1
+      },
+      "sample_files": [
+        "9_0"
+      ],
+      "effect": "Releases single composite effect cache (1 use: 9_0).",
+      "vm_action": "noop"
+    },
+    "X228": {
+      "opcode": "0x228",
+      "switch_cmd": "STCG",
+      "nso_addr": "0x5a718 -> 0x45010",
+      "category": "unlock",
+      "script_count": 3,
+      "arg_lengths": {
+        "1": 3
+      },
+      "sample_files": [
+        "1_2",
+        "b_8"
+      ],
+      "effect": "Explicitly unlocks a CG image in CGmode seen bitmap (*0x631680) without displaying it (img0242, img1333, img0299).",
+      "vm_action": "record_cg"
+    },
+    "X258": {
+      "opcode": "0x258",
+      "switch_cmd": "SHAF",
+      "nso_addr": "0x5a858 -> 0x108a0",
+      "category": "graphics",
+      "script_count": 54,
+      "arg_lengths": {
+        "3": 54
+      },
+      "sample_files": [
+        "1dot5_3",
+        "3_1",
+        "4_1",
+        "4_4",
+        "5a_8"
+      ],
+      "effect": "Layer shader/afterimage/blur effect mode (layer, mode, param; 54 uses).",
+      "vm_action": "noop"
+    },
+    "X259": {
+      "opcode": "0x259",
+      "switch_cmd": "SOXY",
+      "nso_addr": "0x5acfc",
+      "category": "graphics",
+      "script_count": 182,
+      "arg_lengths": {
+        "7": 182
+      },
+      "sample_files": [
+        "1_1",
+        "1_2",
+        "1_5",
+        "1dot5_3",
+        "1dot5_4"
+      ],
+      "effect": "Layer offset/parallax/scroll parameters (7 args: layer, x, y, ...; 182 uses).",
+      "vm_action": "noop"
+    },
+    "X25b": {
+      "opcode": "0x25b",
+      "switch_cmd": "STTR",
+      "nso_addr": "0x5aeec",
+      "category": "graphics",
+      "script_count": 26,
+      "arg_lengths": {
+        "4": 26
+      },
+      "sample_files": [
+        "5b_14",
+        "7_ex",
+        "c_10",
+        "wik_d_3"
+      ],
+      "effect": "Layer transition/alpha ramp (4 args: layer, src, dst, time; 26 uses).",
+      "vm_action": "noop"
+    },
+    "X274": {
+      "opcode": "0x274",
+      "switch_cmd": "SHAK",
+      "nso_addr": "0x585f0 -> 0x40660",
+      "category": "graphics",
+      "script_count": 1,
+      "arg_lengths": {
+        "1": 1
+      },
+      "sample_files": [
+        "nz3"
+      ],
+      "effect": "Stops/resets layer shake/effect (1 use: nz3, layer 18).",
+      "vm_action": "noop"
+    },
+    "X279": {
+      "opcode": "0x279",
+      "switch_cmd": "SPMA",
+      "nso_addr": "0x59fb8 -> 0x729e0",
+      "category": "motion",
+      "script_count": 19,
+      "arg_lengths": {
+        "2": 19
+      },
+      "sample_files": [
+        "1_5",
+        "5a_6",
+        "5b_1",
+        "5b_14",
+        "5b_2"
+      ],
+      "effect": "Preloads/prepares motion track on layer immediately before STMA (layer, track_id; 19 uses).",
+      "vm_action": "noop"
+    },
+    "X27a": {
+      "opcode": "0x27a",
+      "switch_cmd": "SGMA",
+      "nso_addr": "0x5a844 -> 0x733b0",
+      "category": "motion",
+      "script_count": 3,
+      "arg_lengths": {
+        "1": 3
+      },
+      "sample_files": [
+        "wik_z_3"
+      ],
+      "effect": "Global motion/camera sync step (3 uses, all wik_z_3 with arg=1).",
+      "vm_action": "noop"
+    },
+    "X300": {
+      "opcode": "0x300",
+      "switch_cmd": "STSS/STSW",
+      "nso_addr": "0x5a970 / 0x59a74",
+      "category": "graphics",
+      "script_count": 29,
+      "arg_lengths": {
+        "1": 29
+      },
+      "sample_files": [
+        "5b_14",
+        "5b_15"
+      ],
+      "effect": "Special battle/particle screen effect sync (29 uses, only 5b_14 & 5b_15, always arg=0).",
+      "vm_action": "noop"
+    },
+    "X340": {
+      "opcode": "0x340",
+      "switch_cmd": "SHAK/SE-sync",
+      "nso_addr": "0x585f0",
+      "category": "graphics",
+      "script_count": 87,
+      "arg_lengths": {
+        "5": 87
+      },
+      "sample_files": [
+        "1_3",
+        "1_5",
+        "2_1",
+        "2_2",
+        "2_4"
+      ],
+      "effect": "Screen/layer impact shake or flash synchronized with SEPL (5 args; 87 uses).",
+      "vm_action": "noop"
+    },
+    "X341": {
+      "opcode": "0x341",
+      "switch_cmd": "CHJC",
+      "nso_addr": "0x58a14",
+      "category": "system",
+      "script_count": 193,
+      "arg_lengths": {
+        "1": 193
+      },
+      "sample_files": [
+        "1_0",
+        "1_1",
+        "1_2",
+        "1_3",
+        "1_4"
+      ],
+      "effect": "Scene/chapter entry reset (always arg=0, immediately before CHPT in 193 scripts).",
+      "vm_action": "noop"
+    },
+    "X380": {
+      "opcode": "0x380",
+      "switch_cmd": "FLOP",
+      "nso_addr": "0x5934c -> 0x6ea90",
+      "category": "effect",
+      "script_count": 21,
+      "arg_lengths": {
+        "7": 21
+      },
+      "sample_files": [
+        "4_3",
+        "6_6",
+        "6_9",
+        "7_1",
+        "7_2"
+      ],
+      "effect": "Full-screen particle/petal/snow emitter start (7 args: layer, type, count, x, y, scale, speed; 21 uses).",
+      "vm_action": "noop"
+    },
+    "X381": {
+      "opcode": "0x381",
+      "switch_cmd": "FLSP/FCSP",
+      "nso_addr": "0x58758 / 0x5931c",
+      "category": "effect",
+      "script_count": 12,
+      "arg_lengths": {
+        "3": 12
+      },
+      "sample_files": [
+        "6_6",
+        "6_9",
+        "7_1",
+        "7_5",
+        "7_ex"
+      ],
+      "effect": "Updates/stops full-screen particle emitter (3 args: layer, type, param; 12 uses).",
+      "vm_action": "noop"
+    },
+    "X390": {
+      "opcode": "0x390",
+      "switch_cmd": "FLNT",
+      "nso_addr": "0x57ffc -> 0x6ea20",
+      "category": "effect",
+      "script_count": 1,
+      "arg_lengths": {
+        "0": 1
+      },
+      "sample_files": [
+        "wik_g_a"
+      ],
+      "effect": "Initializes special WIK visual effect (1 use: wik_g_a).",
+      "vm_action": "noop"
+    },
+    "X391": {
+      "opcode": "0x391",
+      "switch_cmd": "FCLN",
+      "nso_addr": "0x58620 -> 0x6eba0",
+      "category": "effect",
+      "script_count": 2,
+      "arg_lengths": {
+        "1": 2
+      },
+      "sample_files": [
+        "wik_g_a"
+      ],
+      "effect": "Steps special WIK visual effect (2 uses: wik_g_a, args 5 and 10).",
+      "vm_action": "noop"
+    },
+    "X392": {
+      "opcode": "0x392",
+      "switch_cmd": "FCCL",
+      "nso_addr": "0x59334 -> 0x6ec80",
+      "category": "effect",
+      "script_count": 1,
+      "arg_lengths": {
+        "0": 1
+      },
+      "sample_files": [
+        "wik_g_a"
+      ],
+      "effect": "Clears special WIK visual effect (1 use: wik_g_a).",
+      "vm_action": "noop"
+    },
+    "X3a0": {
+      "opcode": "0x3a0",
+      "switch_cmd": "TOMP",
+      "nso_addr": "0x581c0",
+      "category": "effect",
+      "script_count": 1,
+      "arg_lengths": {
+        "5": 1
+      },
+      "sample_files": [
+        "wik_q_a"
+      ],
+      "effect": "Special WIK minigame/visual overlay start (5 args: 421, 200, 1800, 80, 80; 1 use: wik_q_a).",
+      "vm_action": "noop"
+    },
+    "X3a1": {
+      "opcode": "0x3a1",
+      "switch_cmd": "TOMW",
+      "nso_addr": "0x5ee40",
+      "category": "effect",
+      "script_count": 1,
+      "arg_lengths": {
+        "0": 1
+      },
+      "sample_files": [
+        "wik_q_a"
+      ],
+      "effect": "Ends special WIK overlay (1 use: wik_q_a).",
+      "vm_action": "noop"
+    }
+  },
+  "engine_functions": {
+    "S12f": {
+      "opcode": "0x12f",
+      "switch_cmd": "IFLA / platform credits variant",
+      "nso_addr": "0x5789c -> 0x10010",
+      "uses": 1,
+      "files": [
+        "wik_fin"
+      ],
+      "returns": "0 for Japanese/original credits (img7020/img7021), non-zero for localized/alternate credits (img7120/img7121). In Switch main.nso, IFLA calls 0x10010 which reads [config+0x24] (0=ja, 1=en, 2=zh-s, 3=zh-t)."
+    },
+    "S130": {
+      "opcode": "0x130",
+      "switch_cmd": "IFSC",
+      "nso_addr": "0x58e18 -> 0x295a0",
+      "uses": 6,
+      "files": [
+        "c_5",
+        "c_7",
+        "c_8",
+        "c_9"
+      ],
+      "returns": "Returns 0 in Switch main.nso (0x295a0 is `mov w0, wzr; ret`). In PC scripts, guards ambient SEPL loops when jumping directly into c_5/c_7/c_8/c_9 (1 = entered via scene/chapter jump where previous scene's loop isn't playing, 0 = normal sequential flow)."
+    },
+    "S131": {
+      "opcode": "0x131",
+      "switch_cmd": "IFP4",
+      "nso_addr": "0x58ce0",
+      "uses": 39,
+      "files": [
+        "1_1",
+        "1_3",
+        "4_1",
+        "4_2",
+        "5a_3",
+        "5a_4",
+        "5a_8",
+        "5b_5",
+        "5b_15",
+        "6_2",
+        "7_1",
+        "8_6",
+        "a_3",
+        "a_4",
+        "c_3",
+        "c_6",
+        "c_10",
+        "d_6",
+        "wik_*"
+      ],
+      "returns": "Platform/remaster visual-tuning selector (0 = Switch/standard, 1 = PS4/high-res variant: e.g. 1_1 opening img1936 alpha 192/zoom 140 vs alpha 200/zoom 160). Returning 0 selects the Switch baseline."
+    }
+  }
+}
