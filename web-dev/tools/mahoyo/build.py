@@ -18,6 +18,7 @@ Output (not in git): web/assets/
   ui/, rule/         interface pictures and transition masks
   bgm/, se/, voice/, sys/   Ogg Opus sound
   text.json, ja/text.json, pt/text.json
+  system.json windows   the text window's styles: the three full windows (uiart) and the balloons 3-98 (balloons, mahoyo/balloons.py)
 """
 import glob
 import io
@@ -700,7 +701,22 @@ def step_clean():
             os.remove(q)
 
 
-STEPS = ["switch", "tables", "scripts", "text", "images", "ui", "uiart", "audio", "voices", "movies", "case", "sizes", "layers", "clean"]
+def step_balloons():
+    """The balloon styles 3-98 of the text window (the Ploys corners), from the Switch main (mahoyo/balloons.py), into system.json
+    windows next to the three full windows uiart wrote (so it runs after uiart, which writes those again)."""
+    from mahoyo import balloons
+    img = T.switch_main(SWITCH_MAIN)
+    if T.sha256(img) != SWITCH_MAIN_SHA:
+        raise SystemExit("switch main: not the 1.0.2 executable the balloon table was read from")
+    sysp = os.path.join(OUT, "system.json")
+    sysj = json.load(open(sysp, encoding="utf-8"))
+    sysj["windows"] = balloons.windows(img, sysj.get("windows"))
+    write_json(sysp, sysj)
+    say(f"balloons: {sum(1 for s in sysj['windows']['styles'][3:] if s)} balloon styles")
+
+
+STEPS = ["switch", "tables", "scripts", "text", "images", "ui", "uiart", "balloons", "audio", "voices", "movies", "case", "sizes", "layers",
+         "clean"]
 
 
 def main():
