@@ -32,10 +32,23 @@ As três telas abrem do título, navegam por mouse, teclado e controle, mostram 
 conteúdo, e há teste em `web-dev/tests/mahoyo/` para a regra de liberação.
 
 ## Estado
-- **Worktree:** `D:/Tradução/MahoyoREbuild/.claude/worktrees/agent-aabc88c7f25a8db6f` · **branch** `frente/02-extras` (a partir de `mahoyo` 5ed01ae) · iniciada em 2026-11-28.
-- `web/assets` ligado por junção à pasta principal.
-- Este arquivo é atualizado na cópia do worktree (o ambiente do agente não deixa escrever na pasta principal); vai junto
-  com os commits da branch.
-- Passo atual: lendo a arte (`extra_menu`, `archive_*`, `cg_*`, `mu_*`) e o `archive.chs` para montar o plano.
+- **CONCLUÍDA** em 2026-11-28.
+- Branch `frente/02-extras`, worktree `agent-aabc88c7f25a8db6f` (com `web/assets` ligado por junção).
+- Implementado:
+  - `web-dev/tools/mahoyo/extras.py` -> `web/assets/extras.json` (commit `5b20497`): 20 livros / 73 entradas do Archive, 401 miniaturas de CG (`th_img0122…3642`) e 57 faixas do Soundmode (56 mapeadas para `bgm.json` + 1 sem faixa mapeada: faixa 57 "Witch Chit-Chat").
+  - `web/app/js/mahoyo/unlocks.js`: regras isoladas de liberação (`ExtrasUnlocks`, `archiveUnlocked`, `archiveNew`, `bookUnlocked`, `bookHasNew`, `cgUnlocked`, `musicUnlocked`, `trackUnlocks`), persistência em `localStorage` (`mahoyo.extras.v1`) e `vm.globals.MAHOYO_EXTRAS_ALL`, e liberação total pelo Save 100%.
+  - `web/app/js/mahoyo/extras.js` + `web/app/extras.css` (ligado em `web/app/index.html`):
+    - **Menu Extra** (`extra_menu_en/ja` + `pt/ui/extra_menu_en`): Archive / CGmode / Soundmode / Back, mantendo Save 100% acessível.
+    - **Archive** (`archive_*`): estante com 20 livros em 2 prateleiras, selo `archive_unread`, janela `archive_window` com placa do capítulo, títulos localizados (PT/EN/JA), miniatura de prévia, e disparo de `archive.chs` com `G008 = entry.value` (`200+n`).
+    - **CGmode** (`cg_*`, `th_img*`): 21 páginas de 20 miniaturas, `cg_nodata` para travadas, cursor `cg_cursol`, e visualizador em tela cheia com navegação (clique / setas / Esc) e fallback automático para miniatura nas 134 CGs (`IMG3000+` e 3 imagens) ainda não extraídas em `web/assets/img/`.
+    - **Soundmode** (`mu_*`): 57 faixas em grade com arte original (`mu_text1/2/3`, `mu_text0`), compositor (`mu_bartext_composer`), controles (`mu_btn`: anterior, tocar, parar, próxima, repetir), relógio e barra de progresso usando o motor de áudio do jogo.
+  - Integração mínima em `web/app/js/mahoyo/main.js` (`trackUnlocks(vm)` e `vm.extras?.unlockAll()` no `complete()`) e `web/app/js/mahoyo/ui.js` (Extra no título e Archive no menu do sistema).
+- Testes e verificação:
+  - `web-dev/tests/mahoyo/extras.test.mjs`: 6 testes unitários passando (`node --test`).
+  - `node --check` aprovado em todos os arquivos JS criados/alterados.
+  - Verificação visual e funcional em Edge headless contra `python web/server.py 8702` (0 erros de console/runtime; telas Extra, Archive, janela de capítulo, CGmode, visualizador de CG, Soundmode e disparo de `archive.chs` com `G008 = 200` verificados).
 
 ## Conferir no original
+- Posicionamento exato dos 20 livros na estante do Archive e qual placa (`archive_extra_*` vs outra) aparece para os livros após o capítulo 13.
+- Faixa 57 do Soundmode ("Witch Chit-Chat"): sem registro na tabela do Switch (`0x25f318`); confirmar qual BGM ela toca no jogo de PC.
+- Extração futura das 134 CGs de galeria (`IMG3000…3642` em `data02010.hfa`, além de `IMG1156`, `IMG1164`, `IMG1386`) e agrupamento de variantes de CG na tabela do motor (frente 01).
