@@ -103,3 +103,10 @@ html.ja .m-log-text { font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Se
 @keyframes m-popin { from { opacity: 0; transform: translateX(-80px); } to { opacity: 1; transform: none; } }
 .m-notice { position: absolute; right: 40px; bottom: 36px; font: 26px "Gelasio Bundled", serif; color: #e8f4f6; background: rgba(4, 16, 22, .85); padding: 10px 22px; border: 1px solid rgba(120, 220, 240, .5); }
 .m-flip { transform: scaleX(-1); }
+
+/* ---- the game's Chinese (lang.js: html.zc, html.zt, with html.ja) ----------------------------------------------------------------------------------
+   Set as Japanese is (the same markup and rubies), in the system's Song / Ming faces: the game's own (data00100 FONT_zc_*, FONT_zt_*) are glyph sheets
+   of a Song face, not yet converted (frente 06). */
+html.zc { --ja-font: "SimSun", "Songti SC", "STSong", "Noto Serif SC", "Source Han Serif SC", serif; }
+html.zt { --ja-font: "PMingLiU", "MingLiU", "Songti TC", "Noto Serif TC", "Source Han Serif TC", "SimSun", serif; }   /* (SimSun: a Windows without the Traditional Chinese supplemental fonts) */
+html:is(.zc, .zt) #ui, html:is(.zc, .zt) #sysui, html:is(.zc, .zt) .m-log-text { font-family: var(--ja-font); }
