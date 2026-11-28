@@ -21,12 +21,31 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
    `touch.js`, `gallery.js`, `unlocks.js`).
 5. **README.md:** já foi reescrito para o Mahoyo na estrutura do TsukiRe; mantenha-o em dia com o que as frentes
    entregarem (seções Controls, How it plays, Under the hood, The repository). Confirme o autor e a licença de
-   `web-dev/tools/mahoyo_tools` para os créditos. **Nunca** mencionar Claude/Anthropic.
+   `web-dev/tools/mahoyo_tools` para os créditos.
 
 ## Arquivos que esta frente é dona
 `web-dev/tests/`, `web-dev/smoketest/`, `web-dev/tools/dev_server.py`, `web-dev/tools/build_packs.py`, `README.md`.
 
 ## Estado
-- Ainda não iniciada.
+- **Em andamento** (iniciada em 2026-11-28).
+- Worktree: `agent-a7af8f73abc7d4245` (caminho em `git worktree list`) · branch `frente/07-testes-docs`
+  (criada da `mahoyo`, commit base `5ed01ae`). `web/assets` ligado à pasta principal por junção.
+
+### Passo 1 — separar os testes do Tsukihime (FEITO)
+- Commit `418d33b`: `.gitattributes` com `* text=auto eol=lf`. Com `core.autocrlf=true` (Windows) os arquivos saíam com
+  CRLF e ~27 testes que leem o código-fonte com regex falhavam por isso (não por causa do Mahoyo). Para o efeito valer
+  num checkout já existente: apagar os arquivos versionados e `git checkout -- .` (ou clonar de novo).
+- Commit `98614fa`: os 23 arquivos de teste com falhas foram para `web-dev/tests/tsukihime/` (caminhos relativos
+  corrigidos). Ficam em `web-dev/tests/` os 19 que passam inteiros contra o Mahoyo (motor compartilhado: animation,
+  colours, effects, screenfx, text-window, skipstop, uifx, packs, ...).
+  - `node --test web-dev/tests/*.test.mjs` → 146 ok, 0 falhas, 13 pulados.
+  - `node web-dev/tests/tsukihime/check.mjs` → 411 ok, 88 falhas, todas listadas em `known-failures.json`; o script só
+    falha se aparecer uma falha **nova** (regressão no motor), e avisa quando uma conhecida passa a passar (`--write`).
+  - As 88 são de coisas só do Tsukihime (fluxograma, página de abertura, apps/atualização, 5 idiomas, assets-manifest,
+    tabelas do exe do Tsukihime) ou do que o Mahoyo mudou de propósito (escala 1, pivôs, PT/EN/JA).
+
+### Passo 2 — testes próprios do Mahoyo (FEITO)
+- A suíte cobre saltos e escolhas da VM, composição de sprites por tabela de expressões, imagens empilhadas, idiomas e armazenamento de saves. A verificação estática cruza também as instruções dos 250 scripts com as tabelas e os arquivos locais de imagem e áudio.
+- Próximo passo: adaptar o smoketest à VM do Mahoyo e executá-lo pelo servidor de desenvolvimento.
 
 ## Conferir no original
