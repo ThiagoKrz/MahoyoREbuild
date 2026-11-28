@@ -75,6 +75,33 @@ export const store = {
     if (!d) { localStorage.removeItem(`mahoyo.${key}`); return; }
     await run("readwrite", (s) => s.delete(key));
   },
+  // Apply a whole import or restoration in one transaction so a failed write leaves every slot in place.
+  async update(put, remove) {
+    const d = await db();
+    if (d) {
+      await run("readwrite", (s) => {
+        for (const key of remove) s.delete(key);
+        for (const [key, value] of put) s.put(value, key);
+      });
+      return;
+    }
+    const prefix = (key) => "mahoyo." + key;
+    const previous = new Map([...remove, ...put.map(([key]) => key)].map((key) => [key, localStorage.getItem(prefix(key))]));
+    const values = put.map(([key, value]) => [key, JSON.stringify(value)]);
+    try {
+      for (const key of remove) localStorage.removeItem(prefix(key));
+      for (const [key, value] of values) localStorage.setItem(prefix(key), value);
+    } catch (e) {
+      try {
+        // Remove replacements first to free the space the previous saves need.
+        for (const key of previous.keys()) localStorage.removeItem(prefix(key));
+        for (const [key, value] of previous) if (value !== null) localStorage.setItem(prefix(key), value);
+      } catch (rollback) {
+        throw new AggregateError([e, rollback], "The storage fallback could not restore the previous saves.");
+      }
+      throw e;
+    }
+  },
   async keys() {
     const d = await db();
     if (!d) return Object.keys(localStorage).filter((k) => k.startsWith("mahoyo.")).map((k) => k.slice(7));

@@ -2,6 +2,7 @@ package br.mahoyo.rebuild;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.content.pm.ApplicationInfo;
 import android.content.res.AssetFileDescriptor;
@@ -104,6 +105,7 @@ public class MainActivity extends Activity {
                 if (chooser != null) chooser.onReceiveValue(null);
                 chooser = answer;
                 Intent pick = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                if (params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 try { startActivityForResult(pick, ASK_OPEN); }
                 catch (ActivityNotFoundException e) { chooser = null; answer.onReceiveValue(null); }
                 return true;
@@ -179,7 +181,15 @@ public class MainActivity extends Activity {
         if (request == ASK_OPEN) {
             ValueCallback<Uri[]> answer = chooser;
             chooser = null;
-            if (answer != null) answer.onReceiveValue(picked != null ? new Uri[] { picked } : null);
+            if (answer == null) return;
+            ClipData clip = result == RESULT_OK && data != null ? data.getClipData() : null;
+            if (clip == null) {
+                answer.onReceiveValue(picked != null ? new Uri[] { picked } : null);
+            } else {
+                Uri[] files = new Uri[clip.getItemCount()];
+                for (int i = 0; i < files.length; i++) files[i] = clip.getItemAt(i).getUri();
+                answer.onReceiveValue(files);
+            }
         } else if (request == ASK_SAVE) {
             final byte[] bytes = saving;
             final int call = savingCall;
