@@ -7,11 +7,11 @@ import { readFileSync, existsSync } from "node:fs";
 
 const store = (init = {}) => ({ s: { ...init }, getItem(k) { return this.s[k] ?? null; }, setItem(k, v) { this.s[k] = String(v); } });
 globalThis.localStorage = store();
-const { LANGS, langOf, storedLang, chooseLang, asset, setOwn, addOwn, has, overlays, LANG, ORIG, LAYERS, ENGLISHES, ENGLISH, OFFICIAL, storedEnglish, englishOf, chooseEnglish, PT, scriptsOf } = await import("../../web/app/js/lang.js");
-const { mapPc, carryPoint, noteLine } = await import("../../web/app/js/langsave.js");
-const { ROW, SOFT, parseMarkup, plain } = await import("../../web/app/js/textbox.js");
+const { LANGS, langOf, storedLang, chooseLang, asset, setOwn, addOwn, has, overlays, LANG, ORIG, LAYERS, ENGLISHES, ENGLISH, OFFICIAL, storedEnglish, englishOf, chooseEnglish, PT, scriptsOf } = await import("../../../web/app/js/lang.js");
+const { mapPc, carryPoint, noteLine } = await import("../../../web/app/js/langsave.js");
+const { ROW, SOFT, parseMarkup, plain } = await import("../../../web/app/js/textbox.js");
 
-const ASSETS = new URL("../../web/assets/", import.meta.url);
+const ASSETS = new URL("../../../web/assets/", import.meta.url);
 const read = (rel) => JSON.parse(readFileSync(new URL(rel, ASSETS), "utf8"));
 const there = (rel) => existsSync(new URL(rel, ASSETS));
 
@@ -54,18 +54,18 @@ test("English is the Tsukihimates translation unless Aniplex's was chosen, kept 
   assert.equal(chooseEnglish("tsukihimates", t), false, "the one this page shows: kept as chosen, nothing to load");
   assert.equal(t.s["tsuki.english"], "tsukihimates");
   assert.equal(chooseEnglish("fr", t), false);
-  const lang = readFileSync(new URL("../../web/app/js/lang.js", import.meta.url), "utf8");
+  const lang = readFileSync(new URL("../../../web/app/js/lang.js", import.meta.url), "utf8");
   assert.match(lang, /export const OFFICIAL = LANG === "en" && ENGLISH === "aniplex";/, "only English shows it");
   // laid over the shared files as a language folder is (the folders from the table, languages.js)
   assert.match(lang, /export const LAYERS = layersOf\(LANG, OFFICIAL\);/);
-  const { layersOf } = await import("../../web/app/js/languages.js");
+  const { layersOf } = await import("../../../web/app/js/languages.js");
   assert.deepEqual(["en", "ja", "zh", "pt"].map((c) => layersOf(c)), [[], ["ja"], ["ja", "zh"], ["pt"]]);
   assert.deepEqual(layersOf("en", true), ["aniplex"]);
-  assert.match(readFileSync(new URL("../../web/app/js/savefile.js", import.meta.url), "utf8"), /"tsuki\.lang", "tsuki\.english",/, "kept by the browser, not in the save file");
+  assert.match(readFileSync(new URL("../../../web/app/js/savefile.js", import.meta.url), "utf8"), /"tsuki\.lang", "tsuki\.english",/, "kept by the browser, not in the save file");
 });
 
 test("LANGUAGE: English's two translations shown under the three while the game is in English, Tsukihimates recommended", () => {
-  const home = readFileSync(new URL("../../web/app/js/home.js", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../../../web/app/js/home.js", import.meta.url), "utf8");
   assert.match(home, /export const EN_PLATES = \[\{ english: "tsukihimates", plate: "TSUKIHIMATES" \}, \{ english: "aniplex", plate: "ANIPLEX" \}\];/);
   assert.match(home, /Tsukihimates \(the fan translation\) is recommended\./);
   assert.doesNotMatch(home, /enOpen|pressEnglish/, "nothing to open: the user, 2026-11-16: \"keep this open all the time\"");
@@ -100,7 +100,7 @@ test("Portuguese: a fourth language, its lines only, a Portuguese device's own; 
   const s = store();
   assert.equal(chooseLang("pt", s), true);
   assert.equal(s.s["tsuki.lang"], "pt");
-  const { deviceLang } = await import("../../web/app/js/lang.js");
+  const { deviceLang } = await import("../../../web/app/js/lang.js");
   assert.equal(deviceLang({ languages: ["pt-BR", "en"] }), "pt", "a device in Portuguese starts in it (the user, 2026-11-17)");
   assert.equal(langOf("", store(), null, { languages: ["pt-BR"] }), "pt");
   assert.equal(langOf("", store({ "tsuki.lang": "en" }), null, { languages: ["pt-BR"] }), "en", "a choice wins");
@@ -108,18 +108,18 @@ test("Portuguese: a fourth language, its lines only, a Portuguese device's own; 
   assert.equal(scriptsOf(undefined), "en");
   assert.equal(scriptsOf("ja"), "ja");
   assert.equal(scriptsOf("zh"), "zh", "Chinese is still carried from Japanese's scripts as before");
-  assert.match(readFileSync(new URL("../../web/app/js/vm.js", import.meta.url), "utf8"), /if \(scriptsOf\(s\.lang\) !== scriptsOf\(LANG\)\) s = await this\.carry\(s\);/);
-  const H = await import("../../web/app/js/home.js");
+  assert.match(readFileSync(new URL("../../../web/app/js/vm.js", import.meta.url), "utf8"), /if \(scriptsOf\(s\.lang\) !== scriptsOf\(LANG\)\) s = await this\.carry\(s\);/);
+  const H = await import("../../../web/app/js/home.js");
   assert.deepEqual(H.LANG_PLATES.at(3), { lang: "pt", plate: "PORTUGUÊS" }, "after the first three, which keep their places on the plate sheet");
   // only those who play it fetch it (the user, 2026-11-17: "make sure only people who select that download it"): the opening page asks nothing of
   // pt/, the site fetches its lines only as a layer of the language in use, and the apps are built without it and download it when it is chosen
-  const home = readFileSync(new URL("../../web/app/js/home.js", import.meta.url), "utf8");
+  const home = readFileSync(new URL("../../../web/app/js/home.js", import.meta.url), "utf8");
   assert.doesNotMatch(home, /assets\/pt\//, "the opening page fetches nothing of Portuguese's");
   assert.equal(LAYERS.includes("pt"), false, "English here: no Portuguese layer");
-  const U = await import("../../web/app/js/update.js");
+  const U = await import("../../../web/app/js/update.js");
   assert.deepEqual(U.LANG_DIRS.pt, ["pt"]);
   assert.equal(U.LANG_NAMES.pt, "Portuguese");
-  assert.deepEqual((await import("../../web/app/js/languages.js")).foldersOf(), ["ja", "zh", "pt", "ru"], "the apps are built without it (app_manifest.py reads the same table)");
+  assert.deepEqual((await import("../../../web/app/js/languages.js")).foldersOf(), ["ja", "zh", "pt", "ru"], "the apps are built without it (app_manifest.py reads the same table)");
   assert.ok(H.LANG_NOW.pt);
 });
 
@@ -227,7 +227,7 @@ test("a scene's point keeps its place", () => {
 
 // ---- the generated files -----------------------------------------------------------------------------------------------------------
 test("the system and picture tables are the shared ones with Japanese's (and Chinese's) few entries laid over them, never replaced by them", () => {
-  const vm = readFileSync(new URL("../../web/app/js/vm.js", import.meta.url), "utf8");
+  const vm = readFileSync(new URL("../../../web/app/js/vm.js", import.meta.url), "utf8");
   const shared = vm.match(/const shared = new Set\((\[[^\]]*\])\);/);
   assert.ok(shared, "vm.js names the tables read from the shared files");
   assert.deepEqual(JSON.parse(shared[1]).sort(), ["images", "system"]);
@@ -260,7 +260,7 @@ test("a save's note is found again by its line, so the save screen shows it in t
   assert.equal(noteLine({ pc: 0 }, ops), null);
   const en = [["MSG", "$042770@n"], ["MSAD", "$042771"], ["WKST", "F823", "eq", "0"], ["MSG", "$042772"]];
   assert.equal(noteLine({ pc: 0, msgStart: true }, en), 42771, "the translation's glued piece, which the record's note shows");
-  const vm = readFileSync(new URL("../../web/app/js/vm.js", import.meta.url), "utf8"), ui = readFileSync(new URL("../../web/app/js/ui.js", import.meta.url), "utf8");
+  const vm = readFileSync(new URL("../../../web/app/js/vm.js", import.meta.url), "utf8"), ui = readFileSync(new URL("../../../web/app/js/ui.js", import.meta.url), "utf8");
   assert.match(vm, /async noteIn\(s\) \{\n    if \(!s \|\| \(s\.lang \|\| "en"\) === LANG\) return s\?\.note \|\| "";/);
   assert.match(ui, /if \(\(rec\.lang \|\| "en"\) !== LANG && this\.vm\?\.noteIn\) this\.vm\.noteIn\(rec\)/);
 });
@@ -326,7 +326,7 @@ test("Chinese has the patch's lines, words and rows, laid over Japanese, listed 
   const img = [...files].filter((f) => f.startsWith("img/"));
   assert.ok(img.length > 80, `${img.length} pictures`);
   for (const f of img) assert.match(f, /^img\/IMG\d{4}\.avif$/, f);
-  const renames = JSON.parse(readFileSync(new URL("../../web-dev/data/zh_v3_pictures.json", import.meta.url), "utf8"));
+  const renames = JSON.parse(readFileSync(new URL("../../../web-dev/data/zh_v3_pictures.json", import.meta.url), "utf8"));
   for (const f of img) assert.ok(f.slice(4, 11) in renames, `${f}: one the patch renamed`);
   const zh = read("zh/text.json"), ja = read("ja/text.json");
   assert.equal(zh.length, ja.length, "the same lines, by the same numbers");
@@ -365,7 +365,7 @@ test("Chinese's rows go with Japanese's scripts: each names the lines of the com
 });
 
 test("a script is read with Chinese's own rows in place of Japanese's", async () => {
-  const lang = await import("../../web/app/js/lang.js");
+  const lang = await import("../../../web/app/js/lang.js");
   const saved = globalThis.fetch;
   globalThis.fetch = async (url) => ({ ok: true, json: async () => ({ 5: { 12: ["甲", "乙"] }, 6: null }) });
   try {
@@ -381,7 +381,7 @@ test("a script is read with Chinese's own rows in place of Japanese's", async ()
 });
 
 test("the prologue's subtitles: the line at a frame, none between lines, and only where the language has them", async () => {
-  const { lineAt, subsFor } = await import("../../web/app/js/subs.js");
+  const { lineAt, subsFor } = await import("../../../web/app/js/subs.js");
   const subs = [{ start: 43, end: 177, text: "a" }, { start: 265, end: 315, text: "b" }, { start: 325, end: 385, text: "c" }];
   assert.equal(lineAt(subs, 42), null);
   assert.equal(lineAt(subs, 43).text, "a");
@@ -391,11 +391,11 @@ test("the prologue's subtitles: the line at a frame, none between lines, and onl
   assert.equal(lineAt(subs, 384).text, "c");
   assert.equal(lineAt(subs, 9999), null);
   assert.equal(await subsFor("prologue"), null, "English has none");
-  const { pictureLevel } = await import("../../web/app/js/subs.js");
+  const { pictureLevel } = await import("../../../web/app/js/subs.js");
   const p = { start: 100, full: 110, out: 200, end: 210 };
   assert.deepEqual([pictureLevel(p, 99), pictureLevel(p, 109) > 0.9, pictureLevel(p, 150), pictureLevel(p, 205) < 0.5, pictureLevel(p, 210)], [0, true, 1, true, 0]);
   assert.equal(pictureLevel({ start: 0, full: 10, out: null, end: 50 }, 49), 1, "cut, not faded");
-  const main = readFileSync(new URL("../../web/app/js/main.js", import.meta.url), "utf8");
+  const main = readFileSync(new URL("../../../web/app/js/main.js", import.meta.url), "utf8");
   assert.match(main, /subsFor\(name\)\.then\(\(data\) => \{ if \(data && !over\) stopSubs = showSubs\(v, data, movieSubs\(\)\); \}\);/, "every movie asks (the story's and the gallery's)");
   if (there("zh/subs/prologue.json")) {
     const d = read("zh/subs/prologue.json");
@@ -409,24 +409,24 @@ test("the prologue's subtitles: the line at a frame, none between lines, and onl
 });
 
 test("the Controls page has a Chinese word for each of its own words, and keeps the English in the other languages", async () => {
-  const { CONTROLS_ZH, say } = await import("../../web/app/js/words.js");
-  const { ACTIONS, MENU_KEYS, MOUSE, keyLabel } = await import("../../web/app/js/keys.js");
-  const { TOUCH_CONTROLS } = await import("../../web/app/js/touch.js");
+  const { CONTROLS_ZH, say } = await import("../../../web/app/js/words.js");
+  const { ACTIONS, MENU_KEYS, MOUSE, keyLabel } = await import("../../../web/app/js/keys.js");
+  const { TOUCH_CONTROLS } = await import("../../../web/app/js/touch.js");
   const words = ["Keyboard", "Click a key to change it.  Esc cancels, Backspace clears.", "Menus", "Mouse", "Touch", "Press a key", "key", "Space",
     ...ACTIONS.map((a) => a.label), ...MENU_KEYS.map(([l]) => l), ...MOUSE.flat(), ...TOUCH_CONTROLS.flat()];
   for (const w of words) assert.ok(CONTROLS_ZH[w] && /[一-鿿]/.test(CONTROLS_ZH[w]), w);
   assert.equal(say("Advance text"), "Advance text", "English here (the tests run in English)");
   assert.equal(say(keyLabel("Space")), "Space");
-  const ui = readFileSync(new URL("../../web/app/js/ui.js", import.meta.url), "utf8");
+  const ui = readFileSync(new URL("../../../web/app/js/ui.js", import.meta.url), "utf8");
   for (const s of ['head(say("Keyboard")', 'line(say(a.label)', 'cap(say(what)', 'say(keyLabel(k))', 'say("Press a key")', 'say(how)', 'say("Touch")'])
     assert.ok(ui.includes(s), s);
 });
 
 // ---- Russian (web-dev/tools/build_ru.py: Living FLCL's translation, from their patch for the Windows app) -------------------------------------------
 test("Russian: a fifth language with scripts of its own, played in English where it is not translated; a save carries both ways by its line", { skip: !there("ru/index.json") }, async () => {
-  const T = await import("../../web/app/js/languages.js");
-  const { deviceLang } = await import("../../web/app/js/lang.js");
-  const { VM } = await import("../../web/app/js/vm.js");
+  const T = await import("../../../web/app/js/languages.js");
+  const { deviceLang } = await import("../../../web/app/js/lang.js");
+  const { VM } = await import("../../../web/app/js/vm.js");
   assert.equal(T.scriptsOf("ru"), "ru", "its own scripts: a record made in English is carried to its commands (vm.js restore)");
   assert.deepEqual(T.layersOf("ru"), ["ru"]);
   assert.equal(T.isOriginal("ru"), false, "set as the English is, wrapped by the text box (reflow.js)");

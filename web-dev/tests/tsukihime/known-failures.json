@@ -1,0 +1,136 @@
+{
+ "app-update.test.mjs": [
+  "a description is read only in the form both sides write it",
+  "a language chosen while the site has a newer version comes with it; every later update keeps the languages held, brought up to date",
+  "a language is downloaded when it is first chosen, as an update over the version in use; Chinese brings Japanese's folder too",
+  "an app plays the language kept once its files were in, never one an address asks for; both are built in English, without Japanese's and Chinese's files",
+  "an update made for a newer app is not taken: the app itself has to be downloaded again",
+  "in an app Export's file goes where the player chooses, Import has a file chooser, and a link opens in the system's browser",
+  "the Android app's one permission is the internet, for its updates; the page itself stays off the network in both apps",
+  "the app: downloads come from the site's address alone, and are kept only under plain paths",
+  "the apps are told by their own addresses, and nothing else is one",
+  "the apps open on the opening page: ABOUT, SAVE DATA, LANGUAGE and PLAY, with no DOWNLOAD, and the three languages on LANGUAGE",
+  "what the page asks of an app goes through one object: the desktop's promises, the Android app's numbered answers"
+ ],
+ "assets.test.mjs": [
+  "D:\\Tradução\\MahoyoREbuild\\.claude\\worktrees\\agent-a7af8f73abc7d4245\\web-dev\\tests\\tsukihime\\assets.test.mjs"
+ ],
+ "balloon-rows.test.mjs": [
+  "BALLOON_INSIDE covers every balloon of the game's table and lies inside its text width",
+  "a balloon's rows wrap inside its picture for text laid over the English, and at the game's table width for the English's own",
+  "every Tsukihimates balloon row is narrower than its balloon's inside, so the rule would move none of them"
+ ],
+ "flowchart-zoom.test.mjs": [
+  "page: + / - step the zoom about the selection, 0 goes back to the game's size; at 1 the map has no transform and the view scrolls as ever",
+  "page: the help band names the zoom after the flowchart's own entries, with its keys; the CG viewer's names",
+  "page: the wheel with Ctrl zooms about the pointer; zoomed, the wheel scrolls by its distance on screen, Shift across, the view inside the chart",
+  "page: two fingers pinch the chart about the point between them and move it; the second lights nothing, and the press opens nothing",
+  "page: zoomed, a drag moves the chart across too, as far on the screen as the finger or the mouse",
+  "page: zoomed, the chart takes the stage's whole width, and the preview panel over it keeps the pointer and passes the wheel on",
+  "page: zoomed, the keys' moves keep the selection in view, and opening a scene, the question and Back work as before",
+  "zoom: at the game's size the selection's scroll, the re-selection and the drag are exactly what they were",
+  "zoom: zoomed, the keys' selection is brought into view down and across, and a scroll re-selects a node in view both ways"
+ ],
+ "function-map.test.mjs": [
+  "A5: the speaker 23 voices (M00, M01, M02, M11, M12) play at row 18's volume and Mute, and are never 'heard' (0x29390, 0x29300)",
+  "F1: line pieces follow what is revealed: junctions re-chosen, placeholder pieces and drops, the row filter (0xfffc, 0x14824, 0x14d10, 0x153b8)",
+  "F2: the cursor moves as 0x1262c / 0x1280c / 0x129f4 / 0x12b68 do; a selection scrolls by 0x10d5c; a scroll re-selects (0x12d1c)",
+  "F5: day bands from the top to the chart's bottom, broken by the separators; the scroll's end from 0x14b58's bottom + 56 (0x13b54, 0x13d04, 0x14b58, 0xfffc)",
+  "F6: the first stick, PageUp / PageDown, the wheel and a drag scroll as 0x11418 does; a node in view takes the selection (0x27bd4, 0x40c, 0xb3a18, 0x12d1c)",
+  "F8: the help band is a gallery guide of the flowchart's kind (0x123f4: 0 with Scroll while it scrolls, else 10); from the gallery it switches from the column's, in the game it follows the fade (0x7624 -> 0x5c4c, 0x1776c, 0x1783c)",
+  "G1: the CG alias table (0x4525c8, 0x51e0) and the seen bits (0x77610): pictures seen through their source",
+  "G2: CG entry gates (0xb58c): 188 entries wait for their route day's scene",
+  "G7: variant flag 1 is a horizontal mirror; the zoom stays for a picture of the same entry and size (0xbe84, 0x254bc)",
+  "S10: RTST makes a scene current only for 533-557 or in a replay; RDED completes only the current scene",
+  "S11: 0x93d10's special cases mark the rows of the scene actually played, virtual nodes and extra lines",
+  "S12: SELD 72 / 73 mark their virtual nodes; the second lines (1168, 1120) only off that path (0x92a60)",
+  "S13: a rewind keeps the route flags of earlier rows and the path up to the chosen row (0x95800, 0x11a58)",
+  "S1: jump numbers 2000-2007 follow the native table 0x350d58 (2000 = FLAG0, which sets F069 = 1)",
+  "S22-S30: the exported save, header and dialog tables (0x591558, 0x592484, 0x3506b0, 0x3c9340, SYSMES 395 + F022)",
+  "V1: STRA's haze table is exported (0x352bd4, entries 1-557 of 10 floats, read through 0x91520)",
+  "V6 (pivot): SCH2 moves the source's STPV pivot by the two pictures' own pivots; without a source it drops it (0x60840)",
+  "open items in the VM: STCH / SCH2 without a source cut the pivot; STCH from an STPV'd source records its pivot (0x60840)",
+  "open items: the table pivot cut to whole units, the pivot record shift, SACL's own clip, blobs by width (0x60840, 0x34440, 0x37f50, 0x32e30 / 0x34a70)"
+ ],
+ "home.test.mjs": [
+  "it opens with no tab chosen and no plate lit, so a stray tap starts nothing; on PLAY ONLINE's page a choice or a click starts the game"
+ ],
+ "item110.test.mjs": [
+  "Item 110: speed lines make one batch a frame of fast forward, not one for each of its 33 frames"
+ ],
+ "lang.test.mjs": [
+  "English is the Tsukihimates translation unless Aniplex's was chosen, kept apart from the language; not chosen until the player picks one",
+  "Japanese has its own text, scripts and tables, listed in ja/index.json",
+  "Portuguese's lines: one for every number of the port's, the English wherever the translation has no scene, in markup the text box reads",
+  "Portuguese: a fourth language, its lines only, a Portuguese device's own; a save goes between it and English as it stands",
+  "every line a Japanese script shows is one the translation's script shows, so a save carries both ways",
+  "the language is English unless Japanese or Chinese was chosen; the address can name one for a visit"
+ ],
+ "languages.test.mjs": [
+  "a language on its way is listed and cannot be chosen: not by address, not by a device in it",
+  "a new row reaches every list: plates, rows, PLAY's line, the apps' folders, names and note, its layers and scripts",
+  "app_manifest.py reads the same table, and stops when it cannot",
+  "the lists the page shows and the apps use are the ones it had written out"
+ ],
+ "motion-fields.test.mjs": [
+  "QA_17's Neco-Arc track carries her panel from x 646 to 843 (generated tables)",
+  "a track's blur takes hold only where the game has the picture it names; a pair with no file leaves the layer's own"
+ ],
+ "parity.test.mjs": [
+  "music numbers are 1-based: MPLY n plays stream n - 1 (0x6f0), and the Music Player rows name their own stream"
+ ],
+ "preload.test.mjs": [
+  "D:\\Tradução\\MahoyoREbuild\\.claude\\worktrees\\agent-a7af8f73abc7d4245\\web-dev\\tests\\tsukihime\\preload.test.mjs"
+ ],
+ "priority1.test.mjs": [
+  "Item 139 (0x391a0, the trailing draw): with a second balloon up the page's current line is drawn in it, one row up; earlier lines stay in the first"
+ ],
+ "random.test.mjs": [
+  "the story's speed-line presets have no range of one value (the game would divide by its span)"
+ ],
+ "redesign.test.mjs": [
+  "Chapter titles are written out, one line each, from what the two picture sheets say (the menu's header and the flowchart)"
+ ],
+ "reflow.test.mjs": [
+  "the flowchart's notes: 1,404 of their 1,473 breaks go, and nothing else in them changes",
+  "the four choices with a break are the last row of their menus and come out on one row",
+  "the patch's text: 32,408 of its 33,121 breaks go, 713 stay; known lines before and after"
+ ],
+ "reverify.test.mjs": [
+  "A blur number is a softness that follows the picture's size class, measured on the game's pre-blurred files",
+  "N2-13: STPV on a blurred picture adds the table pivot of the blurred entry less the base entry's (0x639a0)",
+  "N2-26 / N2-27: a replay from the gallery's flowchart goes through ARCHIVE and JUMP00 .. JUMPQA, which pick the scene and set what it reads",
+  "N2-46: Default on Yes changes the values in place: the config keeps its level and its page (0x2c810 case 8)",
+  "N2-7: the size class comes with digits in the prefix (table +0x46), and the one record that does not say it in the name",
+  "S33: block numbers shared by two scripts share their read marks (06_01_CIEL06_2 / _4 block 1093)",
+  "S33: the build keeps each message's block and index (ZMbbbii, hex) and the label Z commands before an op"
+ ],
+ "savefile.test.mjs": [
+  "the 100% save: a finished game's progress bundled with the app, loaded over the browser's own without its settings, and removed as a file is",
+  "the Ciel route save: a game with Arcueid's route played to its end (G003 set), bundled with the app, loaded as the 100% save is",
+  "the opening page's SAVE DATA tab: the Nintendo format named, what is loaded now, and three of the panel's plates; Remove asks first, and the page loads again"
+ ],
+ "shrink.test.mjs": [
+  "renderer.js upload: a picture over the GPU's limit is made smaller through the worker; one within it never is"
+ ],
+ "sitewords.test.mjs": [
+  "every string the opening page can show has its Japanese and its Chinese, or is shown as it is (paths, commands, names)",
+  "the language a visit starts in: the one chosen, else the device's first of English, Japanese, Chinese and Portuguese, else English"
+ ],
+ "text-feed.test.mjs": [
+  "the desktop app starts the feed and the clipboard writer when ready, tells the page of them in info, takes lines through `text`, and packs textfeed.js and ws",
+  "the page sends a line only when the app's info names a feed, and none of a run that passes everything at once"
+ ],
+ "touch.test.mjs": [
+  "an iPhone or an iPad can open the page from its Home Screen as an app, with no status bar style",
+  "every rule of touch.css hangs on html.touch or on a class only a touch device's screens are given",
+  "the hint bars say what a finger does; Back and the cursor's entries are left out"
+ ],
+ "transform.test.mjs": [
+  "V14: a picture's pivot is that of the record the engine finds by its name (the name table, *0xae0888), not by the file it names",
+  "a child is placed in its parent's picture, relative to the parent's pivot, and follows its zoom",
+  "a layer with a pivot is drawn with its pivot at its position",
+  "a picture is anchored at its own pivot from the image table, not its centre (0x60840, 0x89ad0 -> 0xb0710)",
+  "a sprite's smaller sizes scale its children's coordinates and size"
+ ]
+}

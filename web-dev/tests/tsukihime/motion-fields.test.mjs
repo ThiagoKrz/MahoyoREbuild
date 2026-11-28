@@ -5,10 +5,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { AnimationClock, EXTRA, Motion, Value, layerState } from "../../web/app/js/animation.js";
-import { motionView } from "../../web/app/js/renderer.js";
-import { place } from "../../web/app/js/transform.js";
-import { VM } from "../../web/app/js/vm.js";
+import { AnimationClock, EXTRA, Motion, Value, layerState } from "../../../web/app/js/animation.js";
+import { motionView } from "../../../web/app/js/renderer.js";
+import { place } from "../../../web/app/js/transform.js";
+import { VM } from "../../../web/app/js/vm.js";
 
 const H = -32767, R = -100001;
 const BASE = { 0: 0, 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 8: 6, 9: 7, 10: 8, 22: 9, 23: 10 };
@@ -147,13 +147,13 @@ test("SGMA writes the layer over the key its third argument names, with its pane
 });
 
 test("the exporter writes the extra fields in the order animation.js reads them", () => {
-  const src = readFileSync(new URL("../tools/build_animations.py", import.meta.url), "utf8");
+  const src = readFileSync(new URL("../../tools/build_animations.py", import.meta.url), "utf8");
   const m = /^EXTRA = \(([^)]*)\)/m.exec(src);
   assert.deepEqual(m[1].split(",").map((s) => Number(s.trim())), EXTRA);
 });
 
 test("QA_17's Neco-Arc track carries her panel from x 646 to 843 (generated tables)", () => {
-  const url = new URL("../../web/assets/animations.json", import.meta.url);
+  const url = new URL("../../../web/assets/animations.json", import.meta.url);
   if (!existsSync(url)) return;   // generated files stay local
   const tracks = JSON.parse(readFileSync(url, "utf8")).tracks;
   const m = new Motion(23539, tracks[23539], {}, 0);
@@ -164,7 +164,7 @@ test("QA_17's Neco-Arc track carries her panel from x 646 to 843 (generated tabl
 });
 
 test("a linked layer is drawn through its owner's picture when the owner has a clip and the layer is not SACL", async () => {
-  const { maskOwner } = await import("../../web/app/js/renderer.js");
+  const { maskOwner } = await import("../../../web/app/js/renderer.js");
   const tex = { tex: {} };
   const owner = { id: 25, link: -1, clip: [646, -40, 910, 1200], ready: tex };
   const byId = new Map([[25, owner]]);
@@ -179,7 +179,7 @@ test("a linked layer is drawn through its owner's picture when the owner has a c
 });
 
 test("a blurred layer is placed by the pre-blurred picture's table entry, `<name>_XX_YY` (0x60840)", async () => {
-  const { blurName, place } = await import("../../web/app/js/transform.js");
+  const { blurName, place } = await import("../../../web/app/js/transform.js");
   assert.equal(blurName("aru_a_84_04_n00", 4, 4), "aru_a_84_04_n00_04_04");
   assert.equal(blurName("img0900", 1, 0), "img0900_01_00");
   assert.equal(blurName("img0900", 0, 0), "img0900");
@@ -192,8 +192,8 @@ test("a blurred layer is placed by the pre-blurred picture's table entry, `<name
 });
 
 test("a track's blur takes hold only where the game has the picture it names; a pair with no file leaves the layer's own", async () => {
-  const { setBlurLookup } = await import("../../web/app/js/animation.js");
-  const { blurName, blurSigma } = await import("../../web/app/js/transform.js");
+  const { setBlurLookup } = await import("../../../web/app/js/animation.js");
+  const { blurName, blurSigma } = await import("../../../web/app/js/transform.js");
   // the game's files for one picture: a ladder along x, as the scripts' tweened blurs have (`img2473_01_00` .. `_20_00`)
   const files = new Set(["PIC", ...Array.from({ length: 20 }, (_, i) => `PIC_${String(i + 1).padStart(2, "0")}_00`)]);
   setBlurLookup((image, bx, by) => { const n = blurName(image, bx, by); return !n || n === image || files.has(n.toUpperCase()); });

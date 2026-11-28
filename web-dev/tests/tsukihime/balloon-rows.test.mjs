@@ -8,9 +8,9 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); } };
-const { TextBox, BALLOON_INSIDE } = await import("../../web/app/js/textbox.js");
+const { TextBox, BALLOON_INSIDE } = await import("../../../web/app/js/textbox.js");
 
-const at = (rel) => new URL(`../../${rel}`, import.meta.url);
+const at = (rel) => new URL(`../../../${rel}`, import.meta.url);
 const json = (rel) => JSON.parse(readFileSync(at(rel), "utf8"));
 const there = (rel) => existsSync(at(rel));
 const report = (name) => { const r = json(`web-dev/audit/fit-${name}.json`); return typeof r === "string" ? JSON.parse(r) : r; };

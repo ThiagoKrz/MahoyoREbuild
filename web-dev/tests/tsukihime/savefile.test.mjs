@@ -4,12 +4,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
-const { GAME, FLOW_BITS, DEFAULT_CONFIG, configToPort, portToConfig, globalName, isGameSave, readSystem, writeSystem } = await import("../../web/app/js/gamesave.js");
-const { FILE_NAME, KEYS, LOCAL, NOTE, OWN, IMPORTED, hasImported, importedLabel, loadedData, removeImported, exportSaves, hasProgress, importSaves, portState, readSaves, savesReplaced } = await import("../../web/app/js/savefile.js");
-const { TABS, PLAY, SAVE, SAVE_PLATES, FULL_PLATE, CIEL_PLATE, SAVE_TEXT } = await import("../../web/app/js/home.js");
-const { fullSaveFile } = await import("../../web/app/js/fullsave.js");
-const { arcSaveFile } = await import("../../web/app/js/arcsave.js");
-const source = (name) => readFileSync(new URL(`../../web/app/${name}`, import.meta.url), "utf8");
+const { GAME, FLOW_BITS, DEFAULT_CONFIG, configToPort, portToConfig, globalName, isGameSave, readSystem, writeSystem } = await import("../../../web/app/js/gamesave.js");
+const { FILE_NAME, KEYS, LOCAL, NOTE, OWN, IMPORTED, hasImported, importedLabel, loadedData, removeImported, exportSaves, hasProgress, importSaves, portState, readSaves, savesReplaced } = await import("../../../web/app/js/savefile.js");
+const { TABS, PLAY, SAVE, SAVE_PLATES, FULL_PLATE, CIEL_PLATE, SAVE_TEXT } = await import("../../../web/app/js/home.js");
+const { fullSaveFile } = await import("../../../web/app/js/fullsave.js");
+const { arcSaveFile } = await import("../../../web/app/js/arcsave.js");
+const source = (name) => readFileSync(new URL(`../../../web/app/${name}`, import.meta.url), "utf8");
 
 function memory(init = {}) {
   const m = new Map(Object.entries(init));
@@ -32,7 +32,7 @@ const stored = (s = STATE) => ({
 });
 
 test("every name the game keeps in the browser is one that goes across or one of the few that stay with the browser", () => {
-  const dir = new URL("../../web/app/js/", import.meta.url);
+  const dir = new URL("../../../web/app/js/", import.meta.url);
   const used = new Set();
   for (const f of readdirSync(dir).filter((n) => n.endsWith(".js"))) {
     for (const line of readFileSync(new URL(f, dir), "utf8").split("\n")) {
@@ -256,7 +256,7 @@ test("the 100% save: a finished game's progress bundled with the app, loaded ove
   assert.equal(removeImported(store), true);
   assert.deepEqual(Object.fromEntries(store.map), mine);
   // made by the tool from a 100% save, the config replaced
-  const tool = readFileSync(new URL("../../web-dev/tools/make_fullsave.py", import.meta.url), "utf8");
+  const tool = readFileSync(new URL("../../../web-dev/tools/make_fullsave.py", import.meta.url), "utf8");
   assert.match(tool, /system\[CONFIG:CONFIG \+ CONFIG_SIZE\] = default/);
 });
 
@@ -290,7 +290,7 @@ test("the Ciel route save: a game with Arcueid's route played to its end (G003 s
   assert.equal(removeImported(store), true);
   assert.deepEqual(Object.fromEntries(store.map), mine);
   // made by the tool, which plays the route through the port's engine
-  const tool = readFileSync(new URL("../../web-dev/tools/make_arcsave.mjs", import.meta.url), "utf8");
+  const tool = readFileSync(new URL("../../../web-dev/tools/make_arcsave.mjs", import.meta.url), "utf8");
   assert.match(tool, /const ROUTE = \[/);
 });
 
@@ -359,7 +359,7 @@ test("the opening page's SAVE DATA tab: the Nintendo format named, what is loade
 });
 
 // The 100% save shared on the project's server (data/tsuki/reference-saves; with the game's dump, so not in the repository): read, and written back.
-const REAL = new URL("../../data/tsuki/reference-saves/discord-2026-11-07/savedata000", import.meta.url);
+const REAL = new URL("../../../data/tsuki/reference-saves/discord-2026-11-07/savedata000", import.meta.url);
 test("a real save of the original game: its progress as decode_save.py reads it, and written over itself it is the same file", { skip: !existsSync(REAL) }, () => {
   const file = new Uint8Array(readFileSync(REAL));
   const sys = readSaves(file);

@@ -3,9 +3,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const { ACTIONS, KeyMap, MENU_KEYS, MOUSE, SLOTS, canBind, keyLabel, keyName } = await import("../../web/app/js/keys.js");
-const { logPages } = await import("../../web/app/js/uifx.js");
-const source = (name) => readFileSync(new URL(`../../web/app/${name}`, import.meta.url), "utf8");
+const { ACTIONS, KeyMap, MENU_KEYS, MOUSE, SLOTS, canBind, keyLabel, keyName } = await import("../../../web/app/js/keys.js");
+const { logPages } = await import("../../../web/app/js/uifx.js");
+const source = (name) => readFileSync(new URL(`../../../web/app/${name}`, import.meta.url), "utf8");
 const store = () => ({ data: {}, getItem(k) { return this.data[k] ?? null; }, setItem(k, v) { this.data[k] = String(v); } });
 const ev = (key, mods = {}) => ({ key, ctrlKey: false, altKey: false, metaKey: false, shiftKey: false, ...mods });
 
@@ -127,8 +127,8 @@ test("Firefox paints every movie on a canvas of its own (white flashes in its ow
 test("First visit: what the first page said is the opening page's ABOUT tab, opened first on a first visit; the visit is marked once the game has loaded", async () => {
   const store = {};
   globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
-  const { SECTIONS, welcomeDue, markWelcomed } = await import("../../web/app/js/welcome.js");
-  const { TABS, ABOUT } = await import("../../web/app/js/home.js");
+  const { SECTIONS, welcomeDue, markWelcomed } = await import("../../../web/app/js/welcome.js");
+  const { TABS, ABOUT } = await import("../../../web/app/js/home.js");
   const query = (s) => new URLSearchParams(s);
   assert.equal(welcomeDue(query("")), true, "a first visit");
   assert.equal(welcomeDue(query("?script=00_02")), false, "not for a test going straight to a scene");
@@ -169,7 +169,7 @@ test("131: the save list has all 100 slots for saving, and for loading every rec
 });
 
 test("129, 133: the quick bar is the game's panel with seven more buttons, each with what it can do now; any click sends it up; full screen is an action", async () => {
-  const { UI, QUICK_BAR } = await import("../../web/app/js/ui.js");
+  const { UI, QUICK_BAR } = await import("../../../web/app/js/ui.js");
   const had = globalThis.document;
   const fake = () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, children: [], append(...c) { this.children.push(...c); }, listeners: {},
     addEventListener(t, f) { this.listeners[t] = f; }, setAttribute() {}, querySelector: () => null, querySelectorAll: () => [] });
@@ -275,7 +275,7 @@ test("The title's rows take the pointer only once they have fully come up; the k
 });
 
 test("The gallery opens from the title on the game's own fade, without the stop the game makes after it, its thumbnail sheet read ahead", async () => {
-  const { GALLERY_OPEN, TITLE_MENU } = await import("../../web/app/js/uifx.js");
+  const { GALLERY_OPEN, TITLE_MENU } = await import("../../../web/app/js/uifx.js");
   assert.equal(Math.round(TITLE_MENU.to / TITLE_MENU.rate), 60, "the fade's frames, as the game's");
   assert.equal(GALLERY_OPEN.hold, 0.35, "the game's loading stop, kept as a number only");
   const ui = source("js/ui.js");
@@ -286,7 +286,7 @@ test("The gallery opens from the title on the game's own fade, without the stop 
 });
 
 test("The menu's header names the music playing, left of the scene name and never over it", async () => {
-  const { UI, NOW_PLAYING: N } = await import("../../web/app/js/ui.js");
+  const { UI, NOW_PLAYING: N } = await import("../../../web/app/js/ui.js");
   const had = globalThis.document;
   const el = (tag) => ({ tag, style: {}, children: [], className: "", textContent: "", offsetWidth: 0, append(...c) { this.children.push(...c); }, setAttribute(k, v) { this[k] = v; } });
   globalThis.document = { createElement: el };
@@ -321,7 +321,7 @@ test("The menu's header names the music playing, left of the scene name and neve
     assert.equal(run({ n: 9 }), null, "no title");
   } finally { globalThis.document = had; }
   // "Audio Track" stands over the title as "Note." over the scene name, drawn to that label's measures
-  const { NOTE_LABEL } = await import("../../web/app/js/ui.js");
+  const { NOTE_LABEL } = await import("../../../web/app/js/ui.js");
   assert.deepEqual([N.label, N.inset], ["Audio Track", 19]);
   assert.deepEqual([NOTE_LABEL.cap, NOTE_LABEL.width, NOTE_LABEL.base, NOTE_LABEL.stem, NOTE_LABEL.word], [13, 43, 26, 2, "Note."]);
   const src = source("js/ui.js");
@@ -334,9 +334,9 @@ test("The menu's header names the music playing, left of the scene name and neve
 });
 
 test("Chapter titles are written out, one line each, from what the two picture sheets say (the menu's header and the flowchart)", async () => {
-  const { menuChapter, flowChapter, chapterLine, chapterNamed } = await import("../../web/app/js/chapters.js");
-  const system = JSON.parse(readFileSync(new URL("../../web/assets/system.json", import.meta.url), "utf8"));
-  const chart = JSON.parse(readFileSync(new URL("../../web/assets/flowchart.json", import.meta.url), "utf8"));
+  const { menuChapter, flowChapter, chapterLine, chapterNamed } = await import("../../../web/app/js/chapters.js");
+  const system = JSON.parse(readFileSync(new URL("../../../web/assets/system.json", import.meta.url), "utf8"));
+  const chart = JSON.parse(readFileSync(new URL("../../../web/assets/flowchart.json", import.meta.url), "utf8"));
   // the header: F023 picks a cell of system_phasetitle_ja
   const cells = system.saves.phaseCells;
   assert.equal(menuChapter(cells[0]), null, "no chapter yet");
@@ -372,7 +372,7 @@ test("Chapter titles are written out, one line each, from what the two picture s
 });
 
 test("128: the hint bars name keys and the mouse, and every screen's entries have them", async () => {
-  const { HINTS } = await import("../../web/app/js/ui.js");
+  const { HINTS } = await import("../../../web/app/js/ui.js");
   const used = new Set();
   for (const file of ["js/ui.js", "js/gallery.js", "js/flowchart.js"]) {
     const src = source(file);

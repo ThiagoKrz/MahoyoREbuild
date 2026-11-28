@@ -9,12 +9,12 @@ import http from "node:http";
 import net from "node:net";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } };
-const { TextBox, lineText } = await import("../../web/app/js/textbox.js");
+const { TextBox, lineText } = await import("../../../web/app/js/textbox.js");
 
-const at = (rel) => new URL(`../../${rel}`, import.meta.url);
+const at = (rel) => new URL(`../../../${rel}`, import.meta.url);
 const read = (rel) => readFileSync(at(rel), "utf8");
 const HAVE_WS = existsSync(at("web-dev/desktop/node_modules/ws/package.json"));
-const feedModule = () => createRequire(import.meta.url)("../desktop/textfeed.js");
+const feedModule = () => createRequire(import.meta.url)("../../desktop/textfeed.js");
 
 // A port nothing listens on just now.
 const freePort = () => new Promise((done, fail) => {

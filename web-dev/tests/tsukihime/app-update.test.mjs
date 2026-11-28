@@ -12,15 +12,15 @@ import http from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-const at = (rel) => new URL(`../../${rel}`, import.meta.url);
+const at = (rel) => new URL(`../../../${rel}`, import.meta.url);
 const read = (rel) => readFileSync(at(rel), "utf8");
-const { APP_HOSTS, SHELL, appKind, connect, toBase64 } = await import("../../web/app/js/apphost.js");
-const { langOf } = await import("../../web/app/js/lang.js");
-const { tabsFor, TABS, noneLine, homeDue, UPDATE_PLATE, LANG_PLATES, langLineFor } = await import("../../web/app/js/home.js");
-const { TOUCH } = await import("../../web/app/js/touch.js");
-const { DOWNLOAD_PAGE, FORMAT, LANG_DIRS, LANG_NAMES, MANIFEST, SAFE_PATH, SEEN, UPDATED, UPDATE_TEXT, appFiles, assetFiles, checkUpdate, hasLang, heldDirs, idOf, langPlan, parseList, readManifest, runUpdate, sizeText, updateId, versionText } = await import("../../web/app/js/update.js");
-const { LOCAL } = await import("../../web/app/js/savefile.js");
-const { Updater } = createRequire(import.meta.url)("../desktop/updater.js");
+const { APP_HOSTS, SHELL, appKind, connect, toBase64 } = await import("../../../web/app/js/apphost.js");
+const { langOf } = await import("../../../web/app/js/lang.js");
+const { tabsFor, TABS, noneLine, homeDue, UPDATE_PLATE, LANG_PLATES, langLineFor } = await import("../../../web/app/js/home.js");
+const { TOUCH } = await import("../../../web/app/js/touch.js");
+const { DOWNLOAD_PAGE, FORMAT, LANG_DIRS, LANG_NAMES, MANIFEST, SAFE_PATH, SEEN, UPDATED, UPDATE_TEXT, appFiles, assetFiles, checkUpdate, hasLang, heldDirs, idOf, langPlan, parseList, readManifest, runUpdate, sizeText, updateId, versionText } = await import("../../../web/app/js/update.js");
+const { LOCAL } = await import("../../../web/app/js/savefile.js");
+const { Updater } = createRequire(import.meta.url)("../../desktop/updater.js");
 
 const sha = (s) => createHash("sha256").update(s).digest("hex"), md5 = (s) => createHash("md5").update(s).digest("hex");
 const store = (init = {}) => { const m = new Map(Object.entries(init)); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), map: m }; };
@@ -120,7 +120,7 @@ test("an app plays the language kept once its files were in, never one an addres
   assert.deepEqual(pack.extraResources[1].filter, ["**/*", "!voice/**", "!se/**", "!ja/**", "!zh/**", "!pt/**", "!ru/**", "!**/.*"]);
   // and the list the updates compare leaves them out too: app_manifest.py reads the page's own table of languages (languages.js)
   const py = JSON.parse(execFileSync("python3", ["-I", "-c", "import json, sys; sys.path.insert(0, 'web-dev/tools'); import app_manifest as a; print(json.dumps([a.LANG_DIRS, a.PACKED, a.WITHOUT]))"],
-    { cwd: new URL("../../", import.meta.url).pathname, encoding: "utf8" }));
+    { cwd: new URL("../../../", import.meta.url).pathname, encoding: "utf8" }));
   assert.deepEqual(py, [["ja", "zh", "pt", "ru"], ["ja", "zh", "ru"], ["ja", "zh", "pt", "ru", "voice", "se"]]);
   for (const folder of py[2]) assert.ok(pack.extraResources[1].filter.includes(`!${folder}/**`), `the desktop app is built without ${folder}/`);
 });

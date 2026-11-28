@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { place, clipGeometry, sizeClass, wrapRotation, imageSize, SY } from "../../web/app/js/transform.js";
+import { place, clipGeometry, sizeClass, wrapRotation, imageSize, SY } from "../../../web/app/js/transform.js";
 
 const near = (a, b, e = 1e-6) => assert.ok(Math.abs(a - b) < e, `${a} != ${b}`);
 const layer = (id, extra = {}) => ({ id, image: "img0001", parent: -1, link: -1, pivot: null, clip: null, border: 0,
@@ -117,7 +117,7 @@ test("a picture is anchored at its own pivot from the image table, not its centr
 });
 
 test("V14: a picture's pivot is that of the record the engine finds by its name (the name table, *0xae0888), not by the file it names", () => {
-  const sysUrl = new URL("../../web/assets/system.json", import.meta.url), imgUrl = new URL("../../web/assets/images.json", import.meta.url);
+  const sysUrl = new URL("../../../web/assets/system.json", import.meta.url), imgUrl = new URL("../../../web/assets/images.json", import.meta.url);
   if (!existsSync(sysUrl) || !existsSync(imgUrl)) return;
   const sys = JSON.parse(readFileSync(sysUrl, "utf8")), images = JSON.parse(readFileSync(imgUrl, "utf8"));
   const infoOf = (name) => {

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 
-const at = (name) => new URL(`../../${name}`, import.meta.url);
+const at = (name) => new URL(`../../../${name}`, import.meta.url);
 const read = (name) => readFileSync(at(name), "utf8");
 const lines = read("web-dev/assets-manifest.txt").split("\n").filter(Boolean).map((l) => { const [md5, size, ...rest] = l.split(" "); return { md5, size: Number(size), path: rest.join(" ") }; });
 

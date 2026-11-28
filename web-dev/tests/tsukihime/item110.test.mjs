@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } };
 
-const { VM } = await import("../../web/app/js/vm.js");
-const { AnimationClock, layerState } = await import("../../web/app/js/animation.js");
-const { effectOffset } = await import("../../web/app/js/effects.js");
-const { splitSample, startLines, linesDue, linesBatch } = await import("../../web/app/js/screenfx.js");
-const textbox = await import("../../web/app/js/textbox.js");
-const { Level, Audio } = await import("../../web/app/js/audio.js");
+const { VM } = await import("../../../web/app/js/vm.js");
+const { AnimationClock, layerState } = await import("../../../web/app/js/animation.js");
+const { effectOffset } = await import("../../../web/app/js/effects.js");
+const { splitSample, startLines, linesDue, linesBatch } = await import("../../../web/app/js/screenfx.js");
+const textbox = await import("../../../web/app/js/textbox.js");
+const { Level, Audio } = await import("../../../web/app/js/audio.js");
 
 const FRAME = 1000 / 60;
 
@@ -341,7 +341,7 @@ test("Item 110: the mixer's levels move 65 times as fast while fast forward runs
 });
 
 test("Item 110: speed lines make one batch a frame of fast forward, not one for each of its 33 frames", async () => {
-  const presets = JSON.parse((await import("node:fs")).readFileSync(new URL("../../web/assets/effects.json", import.meta.url), "utf8")).focusLines;
+  const presets = JSON.parse((await import("node:fs")).readFileSync(new URL("../../../web/assets/effects.json", import.meta.url), "utf8")).focusLines;
   const s = startLines(19, 0);
   let n = 0;
   const now = 33 * FRAME * 3;                    // three frames of fast forward on

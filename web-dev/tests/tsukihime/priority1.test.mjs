@@ -6,11 +6,11 @@ import { readFileSync } from "node:fs";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); }, removeItem(k) { delete this.store[k]; } };
 
-const { VM } = await import("../../web/app/js/vm.js");
-const { Audio } = await import("../../web/app/js/audio.js");
-const { withContext } = await import("./fake-audio.mjs");
+const { VM } = await import("../../../web/app/js/vm.js");
+const { Audio } = await import("../../../web/app/js/audio.js");
+const { withContext } = await import("../fake-audio.mjs");
 
-const source = (name) => readFileSync(new URL(`../../web/app/${name}`, import.meta.url), "utf8");
+const source = (name) => readFileSync(new URL(`../../../web/app/${name}`, import.meta.url), "utf8");
 const waitFor = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // A script machine with stand-ins for drawing, text and sound.
@@ -208,7 +208,7 @@ test("Found with item 58: a record made inside an instant run holds the run's re
 
 // ---- 116: the text window's pictures go into the frame before the display curve ------------------------------------
 test("Item 116: the window's pictures are the renderer's to draw, at the window's opacity, placed as the page's elements were (0x391a0)", async () => {
-  const { TextBox } = await import("../../web/app/js/textbox.js");
+  const { TextBox } = await import("../../../web/app/js/textbox.js");
   const els = {};
   const fakeEl = () => ({ style: { setProperty() {} }, classList: { toggle() {}, add() {}, remove() {} }, textContent: "", querySelectorAll: () => [], after() {} });
   globalThis.document = { getElementById: (id) => (els[id] ||= fakeEl()), createElement: fakeEl, fonts: null };
@@ -473,7 +473,7 @@ test("trying to pass the prologue's first showing asks first, the movie held; a 
 
 // ---- 68: Jump to Next Scene in a replay from the gallery's flowchart -------------------------------------------------
 test("Item 68 (0x4e0c0): Jump to Next Scene is off in a replay started from the gallery's flowchart, on in the story and in an Ending List replay", async () => {
-  const { UI } = await import("../../web/app/js/ui.js");
+  const { UI } = await import("../../../web/app/js/ui.js");
   const fake = () => { const e = { style: {}, classList: { add() {}, remove() {}, toggle() {} }, children: [], append(...c) { this.children.push(...c); }, after() {},
     addEventListener() {}, setAttribute() {}, querySelector: () => null, querySelectorAll: () => [] }; return e; };
   globalThis.document = { createElement: fake, getElementById: fake };
@@ -609,7 +609,7 @@ function pageDom() {
 }
 
 test("Item 139 (0x391a0, the trailing draw): with a second balloon up the page's current line is drawn in it, one row up; earlier lines stay in the first", async () => {
-  const { TextBox } = await import("../../web/app/js/textbox.js");
+  const { TextBox } = await import("../../../web/app/js/textbox.js");
   const els = pageDom();
   const box = new TextBox();
   // system.json's rows for QA_09 op 1647-1659: style 22 with offsets 9 / 36, then style 4 with offsets 19 / 17

@@ -3,14 +3,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 
-const { ART, GL_ART, Preloader, RANK, fontsFor } = await import("../../web/app/js/preload.js");
-const { VM } = await import("../../web/app/js/vm.js");
-const asset = (path) => new URL(`../../web/assets/${path}`, import.meta.url);
+const { ART, GL_ART, Preloader, RANK, fontsFor } = await import("../../../web/app/js/preload.js");
+const { VM } = await import("../../../web/app/js/vm.js");
+const asset = (path) => new URL(`../../../web/assets/${path}`, import.meta.url);
 // The media are not in the repository: whether the site has a picture is asked of the list of its files (web-dev/assets-manifest.txt), which also
 // holds where only the scripts and tables were fetched (fetch_assets.py --tables).
-const listed = new Set(readFileSync(new URL("../../web-dev/assets-manifest.txt", import.meta.url), "utf8").split("\n").filter(Boolean).map((l) => l.split(" ").slice(2).join(" ")));
+const listed = new Set(readFileSync(new URL("../../../web-dev/assets-manifest.txt", import.meta.url), "utf8").split("\n").filter(Boolean).map((l) => l.split(" ").slice(2).join(" ")));
 const json = (path) => JSON.parse(readFileSync(asset(path), "utf8"));
-const source = (name) => readFileSync(new URL(`../../web/app/${name}`, import.meta.url), "utf8");
+const source = (name) => readFileSync(new URL(`../../../web/app/${name}`, import.meta.url), "utf8");
 const index = json("scripts/index.json"), tables = json("audio_tables.json"), images = json("images.json"), system = json("system.json");
 
 // A page with one movie element on it, and movie elements that record what was done to them.
@@ -416,7 +416,7 @@ test("the story stands still for a scene's pictures: before a script's first com
 
 // A GPU as renderer.js upload sees it: `most` on a side, and `refuse(w, h, n)` saying whether the n-th upload is turned down (the texture left empty,
 // an error to be read). createImageBitmap is the page's, which makes the picture any size asked.
-const { Renderer } = await import("../../web/app/js/renderer.js");
+const { Renderer } = await import("../../../web/app/js/renderer.js");
 function gpu({ most = 16384, refuse = () => false, lost = false } = {}) {
   const made = [], deleted = [], uploads = [];
   let error = 0;
@@ -464,7 +464,7 @@ test("an upload the GPU turns down is made again with the other pictures let go,
   await assert.rejects(never.r.upload(e3, {}, "IMG2228"), /no room for image IMG2228/);
   assert.equal(e3.tex, undefined);
   assert.equal(never.deleted.length, never.made.length, "no empty texture is left behind");
-  const { drawn } = await import("../../web/app/js/renderer.js");
+  const { drawn } = await import("../../../web/app/js/renderer.js");
   assert.equal(drawn({ z: 5, ready: null }, { alpha: 1 }), false);
   assert.equal(drawn({ z: 5, ready: { tex: null } }, { alpha: 1 }), false, "nor one whose texture was let go");
   // a lost context takes no upload
@@ -493,7 +493,7 @@ test("the textures let go are never ones a layer holds: on screen, staged for th
 // Issue 14 (freezes in the heaviest battle scenes): of the textures no layer holds, those the script names within the look-ahead's reach go last,
 // used longest ago first within each kind.
 test("the textures let go last are the ones the script is about to show again", async () => {
-  const { VM } = await import("../../web/app/js/vm.js");
+  const { VM } = await import("../../../web/app/js/vm.js");
   const mb = 1048576, entry = (used) => ({ tex: { used }, w: 1024, h: 1024, used });   // 4 MB each
   const r = Object.assign(Object.create(Renderer.prototype), { gl: { deleteTexture() {} }, limit: 21 * mb, bytes: 24 * mb, ruleSlot: null,
     tex: new Map([["SHOWN", entry(0)], ["AGAIN", entry(1)], ["DONE", entry(2)], ["LATER", entry(3)], ["RECENT", entry(5)], ["NEWEST", entry(6)]]),
@@ -519,7 +519,7 @@ test("the textures let go last are the ones the script is about to show again", 
 // The Find X8's crash on skipping read text: a run that passes the script at once loads no pictures on its way, only those still on a layer
 // where it stops, the game's time held and the last frame kept until they are in.
 test("a run that passes the script at once names its pictures but loads only those still on a layer where it stops", async () => {
-  const { VM } = await import("../../web/app/js/vm.js");
+  const { VM } = await import("../../../web/app/js/vm.js");
   const asked = [], waiting = [];
   const finish = () => { for (const r of waiting.splice(0)) r(); };
   const vm = Object.assign(Object.create(VM.prototype), { _skip: true, instant: true, skipPaced: true, skipUntil: 0, restoring: false,

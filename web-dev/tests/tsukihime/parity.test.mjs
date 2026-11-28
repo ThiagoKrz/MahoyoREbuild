@@ -5,12 +5,12 @@ import assert from "node:assert/strict";
 
 globalThis.localStorage = { store: {}, getItem(k) { return this.store[k] ?? null; }, setItem(k, v) { this.store[k] = String(v); } };
 
-const { Audio, parseOpts } = await import("../../web/app/js/audio.js");
-const { VM } = await import("../../web/app/js/vm.js");
-const { parseMarkup, plain, charFadeMs, TextBox } = await import("../../web/app/js/textbox.js");
-const { nextTitleStage } = await import("../../web/app/js/uifx.js");
+const { Audio, parseOpts } = await import("../../../web/app/js/audio.js");
+const { VM } = await import("../../../web/app/js/vm.js");
+const { parseMarkup, plain, charFadeMs, TextBox } = await import("../../../web/app/js/textbox.js");
+const { nextTitleStage } = await import("../../../web/app/js/uifx.js");
 
-const { withContext } = await import("./fake-audio.mjs");
+const { withContext } = await import("../fake-audio.mjs");
 
 // An Audio on a stand-in context: `started` lists the sources it starts.
 function fakeAudio() {
@@ -262,7 +262,7 @@ test("the window fades by its rates frame by frame (CLO5 in, CLO4 out, a message
 });
 
 test("STBR numbers pick the native shaders (0x34dd70 -> 0xa2790), not table position n + 14", async () => {
-  const { blendShader, SHADER } = await import("../../web/app/js/renderer.js");
+  const { blendShader, SHADER } = await import("../../../web/app/js/renderer.js");
   // The glows (IMG2228 and friends) are added, not drawn with add_alpha's unweighted colour.
   assert.equal(blendShader(11), SHADER.ps_add);
   assert.equal(blendShader(1), SHADER.ps_add);
@@ -280,13 +280,13 @@ test("STBR numbers pick the native shaders (0x34dd70 -> 0xa2790), not table posi
 
 test("music numbers are 1-based: MPLY n plays stream n - 1 (0x6f0), and the Music Player rows name their own stream", async () => {
   const { readFileSync, existsSync } = await import("node:fs");
-  const { streamOf } = await import("../../web/app/js/audio.js");
+  const { streamOf } = await import("../../../web/app/js/audio.js");
   const table = { bgm: { 0: "MOON01_BGM01", 1: "MOON01_BGM02", 2: "MOON01_BGM03" } };
   assert.equal(streamOf(table, 1), "MOON01_BGM01");
   assert.equal(streamOf(table, 2), "MOON01_BGM02");    // the title music (0x8e1c0 plays 2)
   assert.equal(streamOf(table, 0), null);
-  const gallery = new URL("../../web/assets/gallery.json", import.meta.url), system = new URL("../../web/assets/system.json", import.meta.url);
-  const tables = new URL("../../web/assets/audio_tables.json", import.meta.url);
+  const gallery = new URL("../../../web/assets/gallery.json", import.meta.url), system = new URL("../../../web/assets/system.json", import.meta.url);
+  const tables = new URL("../../../web/assets/audio_tables.json", import.meta.url);
   if (!existsSync(gallery) || !existsSync(system) || !existsSync(tables)) return;   // generated files stay local
   const music = JSON.parse(readFileSync(gallery)).music, loops = JSON.parse(readFileSync(system)).musicLoops;
   const bgm = JSON.parse(readFileSync(tables));
@@ -301,7 +301,7 @@ test("music numbers are 1-based: MPLY n plays stream n - 1 (0x6f0), and the Musi
 });
 
 test("Music Player rows unlock by any of their music numbers, and the songs by their movie or scene", async () => {
-  const { musicUnlocked } = await import("../../web/app/js/unlocks.js");
+  const { musicUnlocked } = await import("../../../web/app/js/unlocks.js");
   const state = (music = [], movies = [], started = []) => ({ unlocks: { music: new Set(music), movies: new Set(movies) }, flow: { started: new Set(started) } });
   const light = { music: 13, also: [14] };
   assert.equal(musicUnlocked(light, state([12])), false);
@@ -315,7 +315,7 @@ test("Music Player rows unlock by any of their music numbers, and the songs by t
 });
 
 test("the touch ring grows to 48 (cubic out) and fades (quadratic in) over 0.5 s (0xe00, 0x1034)", async () => {
-  const { rippleAt, RIPPLE } = await import("../../web/app/js/touchfx.js");
+  const { rippleAt, RIPPLE } = await import("../../../web/app/js/touchfx.js");
   assert.equal(RIPPLE.slots, 16);
   assert.deepEqual(rippleAt(0), { radius: 0, alpha: 1 });
   const mid = rippleAt(0.25);
@@ -357,7 +357,7 @@ test("FADS draws its rule only for type 2 (0x47dd0): type 0 with a rule is a cro
 });
 
 test("FADS's fourth argument closes the text window for the transition (0x60610, config +0x63 = 1)", async () => {
-  const { fadeClosesWindow } = await import("../../web/app/js/vm.js");
+  const { fadeClosesWindow } = await import("../../../web/app/js/vm.js");
   assert.equal(fadeClosesWindow(undefined, 1000), false);   // needs config +0x63 = 0
   assert.equal(fadeClosesWindow(-1, 1000), false);
   assert.equal(fadeClosesWindow(0, 1000), false);
