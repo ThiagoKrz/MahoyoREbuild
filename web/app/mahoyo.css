@@ -44,10 +44,10 @@ html.ja #ui, html.ja #sysui { font-family: "Yu Mincho", "Hiragino Mincho ProN", 
 .m-press { position: absolute; left: 0; right: 0; top: 760px; font: 400 34px "Gelasio Bundled", serif; letter-spacing: 4px; color: #cfe7ec; background: none; border: 0; outline: none; animation: m-blink 2.4s ease-in-out infinite; }
 @keyframes m-blink { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
 
-/* the title */
+/* the title (mahoyo/ui.js title: the logo, the rows and the intro are faded by script) */
 .m-title-bg { animation: m-fadein 1.4s ease-out; }
-.m-title-logo { animation: m-fadein 2.2s ease-out; }
-.m-title-cursor { display: none; pointer-events: none; }
+.m-title-intro, .m-title-cursor { pointer-events: none; }
+.m-title-cursor { display: none; }
 @keyframes m-fadein { from { opacity: 0; } to { opacity: 1; } }
 
 /* the system menu */

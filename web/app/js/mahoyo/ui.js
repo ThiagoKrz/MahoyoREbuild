@@ -4,6 +4,7 @@
 import { LANG, asset, chooseLang } from "../lang.js";
 import { renderLogPage } from "../textbox.js";
 import { HOST } from "../apphost.js";
+import { frameLoop } from "../uifx.js";
 import { store } from "./store.js";
 
 export const QUICK_ZONE = 48;   // the strip at the top of the picture the mouse brings the mode panel down from
@@ -272,51 +273,99 @@ export class MahoyoUI {
   }
 
   // ---- the title ---------------------------------------------------------------------------------------------
-  // The game's own title before the story is finished (the default): title_bg2 (the snow), the dark logo in the middle above the menu, the
-  // dark rows of title_menu (0-5: normal, focused) one under the other in the middle, Continue first, and the cursor (titlecursor_b) on both
-  // sides of the focused row.
+  // The title's two looks. data00000 keeps them as pairs, and each pair is drawn for one background: title_bg1 (Misaki under the clouds,
+  // sepia) with the plain logo, the brown rows of title_menu (0-5: normal brown, focused blue) and the cream cursor (titlecursor_a);
+  // title_bg2 (the snow under the stars) with the white-glow logo (title_titlelogo_b), the light rows (6-11: normal light blue, focused
+  // black with a white glow) and the cyan cursor (titlecursor_b). Which one shows when: the first look until the story is finished, the
+  // second after its staff roll (env.cleared: main.js). PALPITE until the engine's flag is found (frente 01): the pairing comes from the art
+  // (each set only reads on its own background), the order from the names (1 / a / first rows) and from the "no picture" thumbnail
+  // (thumbnail_en, cell 1 0), which is the first look's logo over title_bg1.
+  titleLook() {
+    const forced = new URLSearchParams(location.search).get("title");   // ?title=1 / ?title=2: one look, for testing
+    const second = forced ? forced === "2" : !!this.env.cleared?.();
+    return second
+      ? { bg: "title_bg2", logo: this.named("title_titlelogo_b"), row: 6, cursor: "titlecursor_b", intro: "title1st_b" }
+      : { bg: "title_bg1", logo: this.named("title_titlelogo"), row: 0, cursor: "titlecursor_a", intro: "title1st_w" };
+  }
+  // The rows in title_menu's order (0 Start, 1 Search for bookmark, 2 Continue, 3 Config, 4 Extra, 5 Exit), one under the other in the
+  // middle, 88 px apart as on the sheet; Continue (the newest automatic or quick save) is not available with none, and is focused first when
+  // it is. The cursor (titlecursor_*: 32 frames in two rows of 16) turns on both sides of the focused row, the right one mirrored.
+  // The first title of a visit opens from title1st_w / title1st_b (the logo's line on white / black) fading away. The logo and then the rows
+  // come up as the Tsukihime port's title does them (uifx.js titleLogo / titleRowAlpha, the same engine): the logo at 1/120 a frame, the
+  // rows after it. Mahoyo's own rates are not known (frente 01); a click or a key while they come up brings them up at once.
   async title() {
     this.close();
     this.begun = true;
+    const look = this.titleLook();
     const t = el("div", "m-title");
-    t.appendChild(this.picture("title_bg2", "m-pic m-full m-title-bg"));
-    const L = this.named("title_titlelogo_b"), li = this.info(L);
-    t.appendChild(place(this.picture(L, "m-pic m-title-logo"), 960 - (li ? li.size[0] / 2 : 476), 140));
+    t.appendChild(this.picture(look.bg, "m-pic m-full m-title-bg"));
+    const li = this.info(look.logo);
+    const logo = place(this.picture(look.logo, "m-pic m-title-logo"), 960 - (li ? li.size[0] / 2 : 476), 140);
+    t.appendChild(logo);
     const si = this.info("title_since");
     t.appendChild(place(this.picture("title_since", "m-pic"), 960 - (si ? si.size[0] / 2 : 98), 1014));
     const latest = await this.env.latest();
     const M = this.named("title_menu");
-    // rows of title_menu: 0 Start, 1 Search for bookmark, 2 Continue, 3 Config, 4 Extra, 5 Exit
     const items = [
-      [2, () => { if (latest) this.env.loadSave(latest); }, !latest],
       [0, () => this.env.newGame(), false],
       [1, () => this.saves("load"), false],
+      [2, () => { if (latest) this.env.loadSave(latest); }, !latest],
       [3, () => this.config(), false],
       [4, () => this.languages(), false],
       [5, async () => { if (await this.confirm(this.word("quitAsk"))) window.close(); }, !HOST],
     ];
-    const left = this.sprite("titlecursor_b", 0, 0, "m-sp m-title-cursor");
-    const right = this.sprite("titlecursor_b", 0, 0, "m-sp m-title-cursor m-flip");
-    let frame = 0;
-    const spin = setInterval(() => { frame = (frame + 1) % 32; left.show(frame >> 4, frame & 15); right.show(frame >> 4, frame & 15); }, 45);
-    const first = latest ? 0 : 1;
-    items.forEach(([row, fn, off], i) => {
+    const left = this.sprite(look.cursor, 0, 0, "m-sp m-title-cursor");
+    const right = this.sprite(look.cursor, 0, 0, "m-sp m-title-cursor m-flip");
+    t.append(left, right);
+    const aim = (x, y, w, h) => {
+      left.style.display = right.style.display = "block";
+      place(left, x - 85, y + h / 2 - 40);
+      place(right, x + w + 10, y + h / 2 - 40);
+    };
+    const first = latest ? 2 : 0;
+    const rows = items.map(([n, fn, off], i) => {
+      const row = look.row + n;
       const k = this.cell(M, row, 0) || [0, 0, 200, 60];
-      const x = 960 - k[2] / 2, y = 510 + i * 88 - k[3] / 2;
+      const x = Math.round(960 - k[2] / 2), y = Math.round(510 + i * 88 - k[3] / 2);
       const b = this.button(M, { normal: [row, 0], focus: [row, 1], off: [row, 0] }, fn, { off, cls: i === first ? "m-first" : "" });
-      if (off) b.style.opacity = ".45";
-      place(b, x, y);
-      const aim = () => {
-        left.style.display = right.style.display = "block";
-        place(left, x - 80, y + k[3] / 2 - 40);
-        place(right, x + k[2] + 5, y + k[3] / 2 - 40);
-      };
-
-      t.appendChild(b);
+      b.classList.add("m-title-row");
+      if (off) b.classList.add("m-off");
+      b.addEventListener("focus", () => aim(x, y, k[2], k[3]));
+      if (i === first) aim(x, y, k[2], k[3]);   // where the focus starts (also when the page itself has no focus yet)
+      t.appendChild(place(b, x, y));
+      return b;
     });
+    // the intro (title1st_*), the logo and the rows coming up
+    let intro = null;
+    if (!this.titleShown && this.info(look.intro)) { intro = this.picture(look.intro, "m-pic m-full m-title-intro"); t.appendChild(intro); }
+    this.titleShown = true;
+    let level = 0, white = intro ? 1 : 0, f = 0;
+    const show = () => {
+      if (intro) intro.style.opacity = String(Math.min(1, white));
+      logo.style.opacity = String(level ** 3);
+      const on = (level ** 3);
+      rows.forEach((b, i) => { b.style.opacity = String(on * Math.max(0, Math.min(1, 2 * level - (i + 1) / rows.length)) * (b.off ? 0.45 : 1)); });
+      left.style.opacity = right.style.opacity = String(on);
+    };
+    const hurry = () => { if (level < 1 || white > 0) { white = 0; level = 1; show(); return true; } return false; };
+    const stop = frameLoop((dt) => {
+      f += dt;
+      if (white > 0) white = Math.max(0, white - dt / 60);   // the intro goes in a second
+      else level = Math.min(1, level + dt / 120);
+      show();
+      const cell = Math.floor(f / 2) % 32;   // the cursor: a frame every two (as the click marks)
+      left.show(cell >> 4, cell & 15);
+      right.show(cell >> 4, cell & 15);
+    });
+    show();
+    let hurried = false;   // the click that brought them up does not also choose a row
+    t.addEventListener("pointerdown", (e) => { hurried = hurry(); if (hurried) e.stopPropagation(); }, true);
+    t.addEventListener("click", (e) => { if (hurried) { hurried = false; e.stopPropagation(); } }, true);
 
     this.push("title", t, () => {});
-    this.stack.at(-1).cleanup = () => clearInterval(spin);
+    const top = this.stack.at(-1);
+    top.cleanup = stop;
+    top.onKey = () => hurry();
     this.audio.start();
     this.audio.playBGM(1, { "049": 1 });
   }

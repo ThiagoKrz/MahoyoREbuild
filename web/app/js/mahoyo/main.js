@@ -289,8 +289,14 @@ async function newGame() {
   await startAt(vm.index.start);
 }
 
+// The story finished: the staff roll (staffroll.chs, after d_9) has played to its end. The title then takes its second look (mahoyo/ui.js
+// titleLook). PALPITE: the engine's own mark is not known yet (staffroll's X120 / X121 are the likely ones: frente 01); this keeps it here.
+const cleared = () => { try { return localStorage.getItem("mahoyo.cleared") === "1"; } catch { return false; } };
+const markCleared = () => { try { localStorage.setItem("mahoyo.cleared", "1"); } catch { /* not kept */ } };
+
 // A script that ends without a jump (the last chapter's, a scene replay's) goes back to the title through black.
 vm.onEnd = async () => {
+  if (vm.script?.name === "staffroll") markCleared();
   await fadeToBlack(0.02);
   toTitle();
 };
@@ -378,6 +384,7 @@ function loadJump(s) {
 // of the PC version's UserData (save100.json). Bookmarks already made here are kept; only empty slots are filled.
 async function complete() {
   const data = await (await fetch("/assets/save100.json")).json();
+  markCleared();
   vm.read.fill(255);
   vm.saveRead();
   Object.assign(vm.globals, data.globals || {});
@@ -420,7 +427,7 @@ async function toTitle(showTitle = true, { fromStory = false, fade = false } = {
 const keys = new KeyMap(globalThis.localStorage, "mahoyo.keys");
 const ui = new MahoyoUI({ vm, gfx, audio, text, keys, stage });
 ui.env = {
-  newGame, loadSave, makeSave, toTitle, toast, settings: () => settings, setSetting, autosave, startAt, complete,
+  newGame, loadSave, makeSave, toTitle, toast, settings: () => settings, setSetting, autosave, startAt, complete, cleared,
   resetSettings: () => { settings = { ...DEFAULTS }; for (const [k, v] of Object.entries(settings)) setSetting(k, v); audio.resetVolumes(); },
   toggleAuto, toggleSkip, setSkip, setAuto,
   // the mode panel's |<: back to the message before (the port's rewind, vm.js)
