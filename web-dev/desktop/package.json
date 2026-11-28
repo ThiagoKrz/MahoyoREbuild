@@ -2,7 +2,7 @@
   "name": "mahoyo",
   "productName": "Mahoyo",
   "version": "1.0.0",
-  "description": "WITCH ON THE HOLY NIGHT (Mahoutsukai no Yoru) — Compact offline rebuild (PT-BR / EN / JA)",
+  "description": "WITCH ON THE HOLY NIGHT (Mahoutsukai no Yoru) — Compact offline rebuild (PT-BR / EN / JA / ZH)",
   "author": "MahoyoREbuild",
   "license": "MIT",
   "private": true,
@@ -26,9 +26,9 @@
     "files": ["main.js", "preload.js", "textfeed.js", "package.json"],
     "extraResources": [
       { "from": "../../web/app", "to": "www", "filter": ["**/*", "!**/.*"] },
-      { "from": "../../web/assets", "to": "www/assets", "filter": ["**/*", "!scripts/raw/**", "!bgm.json", "!audio.json", "!**/.*"] }
+      { "from": "../../web/assets", "to": "www/assets", "filter": ["**/*", "!scripts/raw/**", "!pack/**", "!bgm.json", "!audio.json", "!**/.*"] }
     ],
-    "electronLanguages": ["pt-BR", "en-US", "ja"],
+    "electronLanguages": ["pt-BR", "en-US", "ja", "zh-CN", "zh-TW"],
     "publish": null,
     "win": {
       "target": [{ "target": "zip", "arch": ["x64"] }],

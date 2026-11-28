@@ -90,7 +90,7 @@ def main():
     unsigned_apk = os.path.join(WORK, "unsigned.apk")
     shutil.copyfile(base_apk, unsigned_apk)
     print("  Packing assets/www into APK (ZIP_STORED)...", flush=True)
-    skip_dirs = {"raw"}   # scripts/raw: the decompiled scripts, for the tools only
+    skip_dirs = {"raw", "pack"}   # scripts/raw: tools only; pack: web HTTP bundles (offline APK reads files directly)
     skip_files = {"needed.json", "bgm.json", "audio.json"}
 
     with zipfile.ZipFile(unsigned_apk, "a", compression=zipfile.ZIP_STORED) as zf:
