@@ -8,6 +8,7 @@ import { TextBox } from "../textbox.js";
 import { markSaved } from "../vm.js";
 import { MahoyoVM } from "./vm.js";
 import { MahoyoUI, QUICK_ZONE } from "./ui.js";
+import { trackUnlocks } from "./unlocks.js";
 import { KeyMap, keyName } from "../keys.js";
 import { advanceRandom, textShakePixels } from "../effects.js";
 import { LANG, ORIG, langReady } from "../lang.js";
@@ -124,6 +125,7 @@ const vm = new MahoyoVM({
 });
 vm.externalTicks = true;
 vm.useFrameTime();
+trackUnlocks(vm);
 HOST?.call("info").then((info) => {
   if (info?.text) text.onLine = (line) => { if (!vm.fast) HOST.call("text", { line }).catch(() => {}); };
 }).catch(() => {});
@@ -381,6 +383,7 @@ async function complete() {
   vm.read.fill(255);
   vm.saveRead();
   Object.assign(vm.globals, data.globals || {});
+  vm.extras?.unlockAll();
   vm.saveGlobals();
   const note = (m) => (m || "").replace(/\$(\d+)/g, (_, n) => vm.lineText(Number(n)) || "").replace(/@\w\d*/g, "").replace(/＆[^＆]*＆/g, "").trim();
   for (const [n, rec] of Object.entries(data.slots || {})) {

@@ -5,6 +5,7 @@ import { LANG, asset, chooseLang } from "../lang.js";
 import { renderLogPage } from "../textbox.js";
 import { HOST } from "../apphost.js";
 import { store } from "./store.js";
+import { openExtraMenu, openArchive } from "./extras.js";
 
 export const QUICK_ZONE = 48;   // the strip at the top of the picture the mouse brings the mode panel down from
 const PAGES = 9, PER_PAGE = 4;  // bookmarks: pages 1-9 of four (save_page_btn), and the QUICK page
@@ -292,7 +293,7 @@ export class MahoyoUI {
       [0, () => this.env.newGame(), false],
       [1, () => this.saves("load"), false],
       [3, () => this.config(), false],
-      [4, () => this.languages(), false],
+      [4, () => openExtraMenu(this), false],
       [5, async () => { if (await this.confirm(this.word("quitAsk"))) window.close(); }, !HOST],
     ];
     const left = this.sprite("titlecursor_b", 0, 0, "m-sp m-title-cursor");
@@ -333,7 +334,7 @@ export class MahoyoUI {
     const B = this.named("menu_btn");
     const items = [
       [0, () => this.saves("save")], [1, () => this.saves("load")], [2, () => this.config()],
-      [3, () => { this.close(); this.env.quickSave(); }], [4, () => this.backlog()],
+      [3, () => { this.close(); this.env.quickSave(); }], [4, () => openArchive(this)],
       [5, async () => { if (await this.confirm(this.word("titleAsk"))) this.env.toTitle(true, { fromStory: true, fade: true }); }],
       [6, () => this.close()],
       [7, async () => { if (await this.confirm(this.word("quitAsk"))) { await this.env.autosave(); window.close(); } }, !HOST],
