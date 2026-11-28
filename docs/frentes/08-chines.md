@@ -20,26 +20,30 @@ O jogo de PC já traz os dois chineses oficiais; o TsukiRe tem cinco idiomas. Ac
 `web/app/js/languages.js`, `web/app/js/lang.js`, uma etapa nova `zh` no `build.py` (`web-dev/tools/mahoyo/zh.py`).
 
 ## Estado
-- **Worktree:** `agent-aacf4a9b3391635d9` (localize com `git worktree list`) · **branch:** `frente/08-chines`
-  (a partir de `mahoyo` em `5ed01ae`) · início em 2026-11-28. `web/assets` ligado à pasta principal por junção.
-  O estado é registrado no próprio worktree.
-- Passo 1 (em andamento): levantamento. O jogo traz `script_text_zc/zt` (24.134 linhas, alinhadas com `_en`/`_ja`, mesma
-  marcação do japonês: rubi `<base|leitura>`, `@o`, `^`), 98 folhas `*_zc` e 98 `*_zt` no `data00000` (fora as de ajuda),
-  `opening_zc/zt` no `data02900`, fontes `font_zc_*`/`font_zt_*` no `data00100`. Não há `txtwindow*_zc/zt`.
-
-- Passo 2 (já versionado): `4611962` acrescentou a etapa `zh` ao build. `31d77c7` acrescentou `zc`/`zt` à tabela de idiomas,
-  registrou as camadas acima do japonês e ligou os blocos 2/3 de imagens empilhadas ao renderizador.
-- Passo 3 (em andamento): `web/app/js/mahoyo/ui.js` e `web/app/mahoyo.css` têm alterações locais para lista de idiomas,
-  atlas por camada, furigana, data de marcador e fontes do sistema. O trabalho local foi preservado.
-- Verificado em 2026-11-28 com Node e respostas HTTP simuladas: seleção do dispositivo (`zh-CN`/`zh-Hans` → `zc`,
-  `zh-TW`/`zh-Hant` → `zt`), prioridade de URL ou preferência salva, ordem das camadas e fallback de arquivo para
-  japonês e para a pasta comum. `node --check` no UI e `git diff --check` passaram.
-- Passo 4 (feito em 2026-11-28): URLs e preferências de idioma aceitam códigos internos e tags de locale. O bootstrap
-  da interface lê o atlas em camadas e mantém as entradas de baixo se uma camada opcional não responder ou não contiver
-  um objeto JSON. A tabela compartilhada continua obrigatória. O WIP de traduções e CSS permanece no worktree.
-- Teste: `node --test web-dev/tests/mahoyo/language-fallback.test.mjs` passou em quatro casos com dados sintéticos,
-  incluindo a inicialização em host de desktop com atlas localizado inválido.
-- Próximo passo: validar a troca de idioma e a disponibilidade das folhas localizadas no navegador e nos apps; conferir
-  a integração com a página da frente 05. Fontes originais seguem na dependência da frente 06.
+- **CONCLUÍDA** · **Worktree:** `agent-aacf4a9b3391635d9` (localize com `git worktree list`) · **branch:** `frente/08-chines`
+  (a partir de `mahoyo` em `5ed01ae`). `web/assets` ligado à pasta principal por junção.
+- **Assets (`web/assets/zc/` e `web/assets/zt/`):** completos e conferidos — `text.json` (24.134 linhas cada, alinhadas com
+  `_en`/`_ja`, com rubi `<base|leitura>`, `@o`, `^`), `ui/` (90 folhas `.webp` + `ui/atlas.json` com 90 entradas válidas
+  cada), `movie/opening.mp4` (~225 MB cada) e `index.json` batendo 1:1 com os 93 arquivos em disco.
+- **Commits na `frente/08-chines`:**
+  - `4611962`: etapa `zh` do `build.py` (`web-dev/tools/mahoyo/zh.py`) para texto, folhas `*_zc`/`*_zt` e aberturas.
+  - `31d77c7`: `zc` (`简体中文`) e `zt` (`繁體中文`) na tabela de idiomas (`languages.js`, `lang.js`), camadas sobre `ja`,
+    detecção do dispositivo por região (`zh-CN`/`zh-Hans` → `zc`, `zh-TW`/`zh-Hant` → `zt`) e blocos 2/3 das 74 imagens
+    empilhadas (`stacks.json`, `renderer.js`).
+  - `c2de693`: suporte a tags de locale em URLs/preferências e carregamento resiliente do atlas em camadas (`loadLayeredJson`)
+    com testes em `web-dev/tests/mahoyo/language-fallback.test.mjs`.
+  - Interface e CSS (`web/app/js/mahoyo/ui.js`, `web/app/mahoyo.css`): textos do port em chinês simplificado/tradicional,
+    `LANG_PLATES` com os 5 idiomas, sufixo `SUFFIX` para `ja`/`zc`/`zt`, rubi habilitado para `ORIG`, data dos marcadores
+    em `zh-CN`/`zh-TW` e fallback de fontes Song/Ming do sistema (`html.zc`/`html.zt`, até a conversão das fontes originais
+    na frente 06).
+- **Verificações realizadas:**
+  - `node --test web-dev/tests/mahoyo/language-fallback.test.mjs` (4/4 passaram), `node --check` em `languages.js`,
+    `lang.js` e `mahoyo/ui.js`, e `git diff --check`.
+  - Edge headless contra `python web/server.py 8708`: `?lang=zc` (`lang="zh-Hans"`, `class="ja zc"`, `STACK=2`),
+    `?lang=zt` (`lang="zh-Hant"`, `class="ja zt"`, `STACK=3`), troca de idioma ao vivo via seletor (`简体中文`), folhas
+    localizadas (`mode_panel_btn_zc/zt.webp`, `title_menu_zc/zt.webp`, `title_titlelogo_zc/zt.webp`), recorte de imagem
+    empilhada (`IMG0000`, bloco 2 e 3, altura 508 px), sem erros de console nem falhas HTTP.
+- **Pendências fora desta frente:** fontes originais `FONT_zc_*`/`FONT_zt_*` (frente 06) e integração da página de abertura
+  (frente 05, que lê automaticamente a `LANGUAGE_TABLE`).
 
 ## Conferir no original
