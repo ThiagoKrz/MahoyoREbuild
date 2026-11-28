@@ -64,6 +64,7 @@ export class MahoyoUI {
     this.choosing = false;
     this.env = null;
     this.archiveHandler = null;
+    this.extras = { archive: () => openArchive(this) };
     this.seenSpeakers = new Set();
     try {
       const saved = JSON.parse(localStorage.getItem("mahoyo.speakers") || "[]");
@@ -79,7 +80,7 @@ export class MahoyoUI {
   openArchive() {
     const fn = this.archiveHandler || this.env?.archive || this.extras?.archive;
     if (typeof fn === "function") return fn();
-    return openArchive(this);
+    this.backlog();
   }
   archive() { return this.openArchive(); }
   markSpeakerSeen(voice) {

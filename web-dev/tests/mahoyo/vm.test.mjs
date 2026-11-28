@@ -76,13 +76,11 @@ test("Mahoyo skips the unused navigation tables while the legacy VM loads and in
   assert.equal(legacy.flow.migrated, true);
 });
 
-test("JPLB and JPSC set a jump ahead; JPGO takes it, to the script by its name (any case) and the label", async () => {
+test("JPLB sets the label ahead; JPSC jumps immediately to the script by its name (any case) and clears the pending jump", async () => {
   const { vm } = machine();
   vm.script = { name: "T", labels: {}, ops: [] };
   vm.op_JPLB("LBL_A");
-  vm.op_JPSC("1_2".toUpperCase());
-  assert.equal(vm.nextScript, "1_2", "the name is kept in lower case, as the index has it");
-  await vm.op_JPGO();
+  await vm.op_JPSC("1_2".toUpperCase());
   assert.equal(vm.script.name, "1_2");
   assert.equal(vm.pc, 4, "at the label");
   assert.equal(vm.nextScript, null); assert.equal(vm.nextLabel, "", "a jump is taken once");
@@ -92,8 +90,7 @@ test("JPLB 0 is no label: the script is entered at its default entry, which may 
   const { vm } = machine();
   vm.script = { name: "T", labels: {}, ops: [] };
   vm.op_JPLB("0");
-  vm.op_JPSC("1_2");
-  await vm.op_JPGO();
+  await vm.op_JPSC("1_2");
   assert.equal(vm.pc, 2, "labels[''] of 1_2");
   await vm.enter(0);
   assert.equal(vm.pc, 0);
@@ -101,7 +98,7 @@ test("JPLB 0 is no label: the script is entered at its default entry, which may 
   assert.equal(vm.pc, 4, "a label given wins over the default entry");
 });
 
-test("JPGO with no script set, or one the index lacks, ends the story (the way back to the title); END_ takes a jump set ahead", async () => {
+test("JPGO with no script set, or JPSC with one the index lacks, ends the story (the way back to the title); END_ takes a jump set ahead", async () => {
   const { vm, run } = machine();
   const warned = [], had = console.warn;
   console.warn = (...a) => warned.push(a.join(" "));
@@ -110,13 +107,12 @@ test("JPGO with no script set, or one the index lacks, ends the story (the way b
     await vm.op_JPGO();
     assert.equal(vm.pc, 2, "past the last command: main.js onEnd goes to the title");
     run([["MSG", "$0"]]);
-    vm.op_JPSC("no_such_script");
-    await vm.op_JPGO();
+    await vm.op_JPSC("no_such_script");
     assert.equal(vm.pc, 1);
     assert.match(warned.join("\n"), /jump to unknown script no_such_script/);
   } finally { console.warn = had; }
   run([["END_"]]);
-  vm.op_JPSC("wik_fin");
+  vm.nextScript = "wik_fin";
   await vm.op_END_();
   assert.equal(vm.script.name, "wik_fin", "a script's end goes where the jump set ahead says");
   run([["END_"], ["MSG", "$0"]]);

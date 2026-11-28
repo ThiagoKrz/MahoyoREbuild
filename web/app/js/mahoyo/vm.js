@@ -164,7 +164,7 @@ export class MahoyoVM extends VM {
   op_WREL() {
     if (this.text.pagePending) { this.text.pagePending = false; this.text.clear(); }
     // Single-row Ploys balloons (F1108 = 1) emit a leading WREL before MSG; balloonLayout already centres them on y.
-    if (this.text.balloon && !this.text.lines.length) return;
+    if (this.text.balloon === true && Array.isArray(this.text.lines) && !this.text.lines.length) return;
     this.text.addBreak(1);
   }
   // CLO4 / CLO5 with -1: the window's own time
@@ -212,10 +212,10 @@ export class MahoyoVM extends VM {
       this.teatimeSeen.add(n);
       this.onUnlock?.("teatime", n);
     }
-    if (this.skipUntil) return;
-    this.remember?.(true);
-    const choice = this.onTeaTime ? await this.onTeaTime(n ?? 1) : "next";
-    if (choice === "title") {
+    if (this.skipUntil || !this.onTeaTime) return;
+    if (this.script) this.remember?.(true);
+    const choice = await this.onTeaTime(n ?? 1);
+    if (choice === "title" && this.script) {
       this.pc = this.script.ops.length;
     }
   }
