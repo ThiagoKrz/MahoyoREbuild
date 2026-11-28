@@ -129,8 +129,6 @@ export const SECTIONS = [
     ["link", "livingflcl.evanotend.com", "https://livingflcl.evanotend.com/"],
     ["h", "Tools this was built on"],
     "The native port is based on the SuperMarioWonderRecomp recompilation framework by BelmanteGu. Ryujinx's shader translator was used offline. Ghidra was used for decompilation, FFmpeg, SVT-AV1 and Pillow for the conversions. Some menus are set in Inter, under the SIL Open Font License.",
-    ["h", "How it was written"],
-    "This was built with Claude, Anthropic's AI model, under human direction: the goals, the decisions and the playing and judging of every result were human, and most of the code was written by the AI.",
   ] },
 ];
 // How to play by touch: on a touch device, on the PLAY ONLINE tab (home.js).

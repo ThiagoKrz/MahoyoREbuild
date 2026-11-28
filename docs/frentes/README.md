@@ -25,7 +25,7 @@ Assim, se a sessão acabar no meio, dá para continuar de onde parou.
   Cada frente trabalha no **seu worktree, na sua branch** (`frente/NN-nome`), e faz commits pequenos e frequentes.
   Os merges na `mahoyo` são feitos pela sessão principal, não pelas frentes.
 - **Commits:** autor é só o Thiago (o git config dele). **Nunca** `Co-Authored-By`, "Generated with", nem mencionar
-  Claude/Anthropic em commits, arquivos ou comentários.
+  assistentes de IA ou empresas de IA em commits, arquivos ou comentários.
 - **Assets:** `web/assets` (1,4 GB) não está no git. No worktree, ligue-o ao da pasta principal com uma junção:
   `cmd //c mklink /J web\\assets "D:\\Tradução\\MahoyoREbuild\\web\\assets"` (rodar na raiz do worktree).
   Arquivos novos gerados pela frente podem ir para lá (são compartilhados). **Não** rode de novo etapas que reescrevem
@@ -46,7 +46,7 @@ Assim, se a sessão acabar no meio, dá para continuar de onde parou.
 
 ## Prompt para continuar (se a sessão acabar)
 
-Copie e cole numa sessão nova do Claude Code aberta em `D:\Tradução\MahoyoREbuild`:
+Copie e cole numa sessão nova do assistente de código aberta em `D:\Tradução\MahoyoREbuild`:
 
 ```
 Continue o MahoyoREbuild de onde parou. Leia docs/frentes/README.md (regras comuns) e cada docs/frentes/NN-*.md.
@@ -55,5 +55,5 @@ não existir mais, recrie-o a partir da branch da frente (git worktree add ... f
 junção descrita no README. Rode um agente por frente pendente, em paralelo, cada um no seu worktree, atualizando só o
 próprio arquivo de frente a cada passo. Quando todas terminarem, revise o diff de cada branch, faça o merge na branch
 mahoyo (resolvendo conflitos), rode os testes do Mahoyo e o smoketest, e atualize CONTINUAR_AQUI.md e docs/frentes/README.md.
-Commits só com o autor do git config, sem nenhuma menção ao Claude.
+Commits só com o autor do git config, sem nenhuma menção a assistentes de IA.
 ```
