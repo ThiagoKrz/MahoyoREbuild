@@ -49,6 +49,9 @@ A parte de verificação e organização do repositório igual à do TsukiRe.
 ### Passo 3 — smoketest do runtime (FEITO)
 - `python web-dev/tools/dev_server.py 8707` e `http://127.0.0.1:8707/smoketest.html?lang=en`. O teste usa a VM do Mahoyo, avança pela primeira opção de cada escolha e termina cada passagem no fim do script ou no primeiro salto para fora dele.
 - Edge headless: 250 scripts, 301.156 instruções e 25 escolhas, sem opcode desconhecido, aviso, loop ou exceção. O teste estático de arquivos da etapa anterior confere as referências de imagem e áudio, inclusive nas alternativas que o smoketest não percorre.
-- Próximo passo: verificar os pacotes de áudio com uma fixture e revisar os créditos e a limpeza.
+### Passo 4 — empacotador de áudio (VALIDADO COM FIXTURE)
+- A verificação passou com três pacotes e quatro arquivos sintéticos. Confirmados a ordem de primeiro uso, o índice, a leitura dos tamanhos e a detecção e correção de um pacote corrompido do mesmo tamanho.
+- O scan em modo leitura de `python -X utf8 web-dev/tools/build_packs.py --check` calculou 9.940 arquivos em 132 pacotes. O diretório compartilhado ainda não tem o índice nem os pacotes.
+- Próximo passo: documentar a execução dos testes, atualizar os créditos e registrar os arquivos de limpeza.
 
 ## Conferir no original
