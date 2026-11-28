@@ -636,6 +636,12 @@ def step_movies():
         say(f"movies: {stem} -> {os.path.getsize(dest) >> 20} MB ({codec})")
 
 
+def step_zh(jobs_n):
+    """Simplified and Traditional Chinese, the game's own (zc/, zt/: text, interface sheets, opening): mahoyo/zh.py."""
+    from mahoyo import zh
+    zh.run(None, jobs_n)
+
+
 def upper_names(folder, ext):
     """Files named in upper case, as the port asks for them (renderer.js img/, audio.js se/); a case-only rename goes through a
     temporary name (Windows keeps the old case otherwise)."""
@@ -700,7 +706,7 @@ def step_clean():
             os.remove(q)
 
 
-STEPS = ["switch", "tables", "scripts", "text", "images", "ui", "uiart", "audio", "voices", "movies", "case", "sizes", "layers", "clean"]
+STEPS = ["switch", "tables", "scripts", "text", "images", "ui", "uiart", "audio", "voices", "movies", "zh", "case", "sizes", "layers", "clean"]
 
 
 def main():
@@ -714,7 +720,7 @@ def main():
     for s in steps:
         say("==", s)
         fn = globals()["step_" + s]
-        fn(jobs) if s in ("images", "ui", "uiart") else fn()
+        fn(jobs) if s in ("images", "ui", "uiart", "zh") else fn()
     say("done")
 
 
