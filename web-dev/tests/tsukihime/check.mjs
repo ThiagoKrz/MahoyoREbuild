@@ -23,7 +23,10 @@ for await (const ev of run({ files, concurrency: true })) {
   if (ev.type === "test:pass" && ev.data.details?.type !== "suite") { if (ev.data.skip) skipped++; else passed++; }
   if (ev.type === "test:fail" && ev.data.details?.type !== "suite") {
     const file = path.basename(ev.data.file || "?");
-    (failed[file] ||= []).push(ev.data.name);
+    // A failure before the test file runs is reported with the file's absolute path as its name.
+    const name = ev.data.name;
+    const id = path.win32.isAbsolute(name) && path.win32.basename(name) === file ? "<test file>" : name;
+    (failed[file] ||= []).push(id);
   }
 }
 for (const k of Object.keys(failed)) failed[k] = [...new Set(failed[k])].sort();

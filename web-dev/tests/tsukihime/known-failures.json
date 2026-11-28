@@ -13,7 +13,7 @@
   "what the page asks of an app goes through one object: the desktop's promises, the Android app's numbered answers"
  ],
  "assets.test.mjs": [
-  "D:\\Tradução\\MahoyoREbuild\\.claude\\worktrees\\agent-a7af8f73abc7d4245\\web-dev\\tests\\tsukihime\\assets.test.mjs"
+  "<test file>"
  ],
  "balloon-rows.test.mjs": [
   "BALLOON_INSIDE covers every balloon of the game's table and lies inside its text width",
@@ -80,7 +80,7 @@
   "music numbers are 1-based: MPLY n plays stream n - 1 (0x6f0), and the Music Player rows name their own stream"
  ],
  "preload.test.mjs": [
-  "D:\\Tradução\\MahoyoREbuild\\.claude\\worktrees\\agent-a7af8f73abc7d4245\\web-dev\\tests\\tsukihime\\preload.test.mjs"
+  "<test file>"
  ],
  "priority1.test.mjs": [
   "Item 139 (0x391a0, the trailing draw): with a second balloon up the page's current line is drawn in it, one row up; earlier lines stay in the first"
