@@ -363,8 +363,14 @@ async function autosave() {
     toast(e.message, 4000);
     return false;
   }
-  if (written) ui.popup?.("autosave");
+  if (written) { ui.saving?.(); ui.popup?.("autosave"); }
   return written;
+}
+// The system menu's System save: what the whole game keeps (the read text, the global flags, the settings), not a bookmark (mahoyo/ui.js system).
+async function systemSave() {
+  vm.saveRead();
+  vm.saveGlobals();
+  setSetting("textSpeed", settings.textSpeed);
 }
 function loadSave(s) {
   if (s.jump) { loadJump(s); return; }
@@ -446,13 +452,15 @@ ui.env = {
   quickSave: async () => {
     const s = makeSave({ quick: true });
     if (!s) { ui.sound("unable"); return; }
-    try { await store.set("quicksave", s); ui.popup("quicksave"); } catch (e) { toast(e.message, 4000); }
+    try { await ui.saving(store.set("quicksave", s)); ui.popup("quicksave"); } catch (e) { toast(e.message, 4000); }
   },
   quickLoad: async () => {
     const s = await store.get("quicksave");
     if (!s) { ui.sound("unable"); return; }
-    if (await ui.confirm(ui.word("quickLoadAsk"), { picture: s.thumb })) loadSave(s);
+    if (await ui.confirm(ui.word("quickLoadAsk"), { picture: s.thumb, quick: true })) loadSave(s);
   },
+  systemSave,
+  // archive: the Archive's screen (frente 02) sets it; while it is missing the system menu's Archive cannot be chosen
   latest: async () => {
     const a = (await store.get("autosaves"))?.[0] || null, q = await store.get("quicksave");
     return [a, q].filter(Boolean).sort((x, y) => (y.when || 0) - (x.when || 0))[0] || null;

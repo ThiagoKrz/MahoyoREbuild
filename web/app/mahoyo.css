@@ -58,6 +58,10 @@ html.ja #ui, html.ja #sysui { font-family: "Yu Mincho", "Hiragino Mincho ProN", 
 .m-slots .m-btn { pointer-events: auto; }
 .m-pages { position: absolute; left: 0; top: 1006px; width: 1920px; height: 60px; }
 .m-slot-thumb { position: absolute; left: 4px; top: 4px; width: calc(100% - 8px); height: calc(100% - 8px); object-fit: cover; }
+.m-slot-thumb-art { left: 6px; top: 17px; pointer-events: none; }
+.m-slot-new { pointer-events: none; z-index: 2; }
+.m-slot-badge { pointer-events: none; }
+.m-slot-badge-gap { display: inline-block; width: 214px; }
 .m-slot-info { position: absolute; left: 350px; top: 40px; right: 70px; bottom: 30px; color: #e8f4f6; text-shadow: 0 0 6px #000; }
 .m-slot-n { font-size: 34px; letter-spacing: 2px; color: #9fe6f2; }
 .m-slot-date { font-size: 24px; color: #a9c3c8; margin-left: 30px; letter-spacing: 1px; }
@@ -67,16 +71,22 @@ html.ja #ui, html.ja #sysui { font-family: "Yu Mincho", "Hiragino Mincho ProN", 
 .m-slot-del:hover { color: #fff; }
 
 /* config */
+.m-conf-band { opacity: 0; pointer-events: none; transition: top .12s ease-out, opacity .12s linear; }
+.m-conf-line { pointer-events: none; opacity: .75; }
 .m-slider { cursor: pointer; outline: none; }
 .m-knob { top: -18px; pointer-events: none; }
+.m-langbar { display: flex; align-items: center; justify-content: center; }
+.m-langbar-label { font: 32px "Gelasio Bundled", "Yu Mincho", serif; color: #eef8fa; letter-spacing: 3px; text-shadow: 0 0 8px #000; pointer-events: none; }
 .m-langbtn { position: absolute; width: 216px; height: 64px; font: 30px "Gelasio Bundled", "Yu Mincho", serif; color: #cfe7ec; background: rgba(4, 14, 18, .8);
   border: 2px solid rgba(160, 230, 240, .45); border-radius: 8px; cursor: pointer; outline: none; }
 .m-langbtn.on { background: linear-gradient(#1a7f8f, #0e4f5c); color: #fff; border-color: #9ff0ff; }
 .m-langbtn:focus, .m-langbtn:hover { box-shadow: 0 0 12px rgba(120, 230, 250, .8); }
-.m-face:focus, .m-face:hover { filter: brightness(1.25) drop-shadow(0 0 8px rgba(120, 230, 250, .8)); }
+.m-face:focus, .m-face:hover { filter: brightness(1.15); }
+.m-face-cursor { pointer-events: none; opacity: 0; transition: left .08s ease-out, top .08s ease-out, opacity .12s linear; }
 
 /* backlog */
-.m-log-list { position: absolute; width: 1760px; height: 860px; overflow-y: auto; scrollbar-color: #2e8c9c transparent; scrollbar-width: thin; }
+.m-log-list { position: absolute; width: 1700px; height: 860px; overflow-y: auto; scrollbar-width: none; }
+.m-log-list::-webkit-scrollbar { display: none; }
 .m-log-row { position: relative; width: 1700px; height: 220px; margin-bottom: -14px; }
 .m-log-frame { left: 0; top: 0; }
 .m-log-text { position: absolute; left: 260px; top: 46px; right: 70px; bottom: 40px; overflow: hidden; font: 32px/46px var(--story-font); white-space: pre-wrap; color: #f2f7f8; text-shadow: 0 0 6px #000; }
@@ -84,9 +94,26 @@ html.ja .m-log-text { font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Se
 .m-log-text .ch { opacity: 1 !important; }
 .m-log-face { left: 64px; top: 36px; transform: scale(.98); cursor: pointer; }
 .m-log-face:hover { filter: brightness(1.2) drop-shadow(0 0 8px rgba(120, 230, 250, .9)); }
+.m-log-cursor { pointer-events: none; opacity: 0; transition: top .08s ease-out, opacity .12s linear; }
+.m-scrollbar { position: absolute; width: 46px; height: 860px; cursor: pointer; }
+.m-scrollbar-rail { left: 0; top: 0; width: 42px !important; height: 860px !important; background-size: 128px 930px !important; }
+.m-scrollbar-thumb { position: absolute; left: 9px; top: 0; width: 28px; height: 152px; background-repeat: no-repeat; background-position: -44px -8px; background-size: 128px 1024px; pointer-events: none; }
 
-/* questions */
-.m-dialog { background: rgba(0, 0, 0, .5); z-index: 5; }
+/* questions (the veil, the window and the picture are faded and scaled by script: mahoyo/ui.js confirm) */
+.m-dialog { z-index: 5; }
+.m-dialog-veil { position: absolute; inset: 0; background: rgba(0, 0, 0, .5); }
+.m-dialog-win { transform-origin: 50% 50%; }
+/* the quick load's picture in the Quick Jump frame (qload_frame: the title on top, the picture under it) */
+.m-qload-thumb { position: absolute; left: 16px; top: 46px; width: 288px; height: 162px; object-fit: cover; }
+.m-black { background-color: #000; }
+
+/* the "Saving..." mark (autosave_ring turning, autosave_text over it) and the system's notices (system_popup*) */
+.m-saving { position: absolute; right: 36px; bottom: 24px; width: 180px; height: 180px; opacity: 0; transition: opacity .25s linear; pointer-events: none; z-index: 70; }
+.m-saving.on { opacity: 1; }
+.m-saving-ring { left: 0; top: 0; animation: m-spin 1s linear infinite; }
+.m-saving-text { left: 10px; top: 66px; }
+@keyframes m-spin { to { transform: rotate(360deg); } }
+.m-syspop { pointer-events: none; transform-origin: 50% 50%; z-index: 65; }
 .m-dialog-q { position: absolute; left: 60px; right: 60px; top: 70px; height: 140px; display: flex; align-items: center; justify-content: center; text-align: center;
   font: 34px/48px "Gelasio Bundled", "Yu Mincho", serif; color: #eef8fa; text-shadow: 0 0 8px #000; }
 .m-dialog-thumb { position: absolute; width: 384px; height: 216px; object-fit: cover; border: 2px solid rgba(160, 230, 240, .6); box-shadow: 0 0 20px #000; }
