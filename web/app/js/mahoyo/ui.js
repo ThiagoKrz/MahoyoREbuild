@@ -6,6 +6,7 @@ import { renderLogPage } from "../textbox.js";
 import { HOST } from "../apphost.js";
 import { BACKLOG, CONFIG, DialogFx, MENU_FADE, NoticeFx, ScrollBarFx, frameLoop } from "../uifx.js";
 import { store } from "./store.js";
+import { openExtraMenu, openArchive } from "./extras.js";
 
 export const QUICK_ZONE = 48;   // the strip at the top of the picture the mouse brings the mode panel down from
 const PAGES = 9, PER_PAGE = 4;  // bookmarks: pages 1-9 of four (save_page_btn), and the QUICK page
@@ -68,8 +69,9 @@ export class MahoyoUI {
   openArchive() {
     const fn = this.archiveHandler || this.env?.archive || this.extras?.archive;
     if (typeof fn === "function") return fn();
-    this.backlog();
+    return openArchive(this);
   }
+  archive() { return this.openArchive(); }
   markSpeakerSeen(voice) {
     const k = typeof voice === "number" ? voice : speakerOf(voice);
     if (k < 0 || k >= 14 || this.seenSpeakers.has(k)) return;
@@ -457,7 +459,7 @@ export class MahoyoUI {
       [1, () => this.saves("load"), false],
       [2, () => { if (latest) this.env.loadSave(latest); }, !latest],
       [3, () => this.config(), false],
-      [4, () => this.languages(), false],
+      [4, () => openExtraMenu(this), false],
       [5, async () => { if (await this.confirm(this.word("quitAsk"))) window.close(); }, !HOST],
     ];
     const left = this.sprite(look.cursor, 0, 0, "m-sp m-title-cursor");
