@@ -684,7 +684,36 @@ export class TextBox {
     const key = JSON.stringify(w);
     if (key === this.windowKey) return;
     this.windowKey = key;
-    const t = this.windows, p = panel(), box = el();
+    const p = panel(), box = el();
+    if (this.windowLayout) {
+      const lay = this.windowLayout(w);
+      this.pics = lay.pics;
+      this.first = lay.first;
+      this.second = lay.second;
+      if (!p || !box) return;
+      this.balloon = !!lay.balloon;
+      if (!this.balloon) {
+        p.style.background = lay.panelBg;
+        box.style.left = box.style.width = box.style.top = "";
+        box.classList.remove("balloon");
+      } else {
+        p.style.background = lay.panelBg;
+        box.style.left = `${lay.first.left}px`;
+        box.style.top = `${lay.first.top}px`;
+        box.style.width = `${lay.first.width}px`;
+        box.classList.add("balloon");
+      }
+      if (!this.second) this.placeCurrent();
+      let p2 = document.getElementById("panel2");
+      if (lay.panel2Bg) {
+        if (!p2) { p2 = document.createElement("div"); p2.id = "panel2"; p.after(p2); }
+        p2.style.background = lay.panel2Bg;
+        p2.style.display = "";
+      } else if (p2) p2.style.display = "none";
+      this.render();
+      return;
+    }
+    const t = this.windows;
     const off = (axis, i) => (t && i >= 0 && i < t[axis].length ? t[axis][i] : 0);
     const st = t?.styles?.[w.style];
     const st2 = t?.styles?.[w.style2];

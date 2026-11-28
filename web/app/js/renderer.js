@@ -1816,7 +1816,7 @@ export class Renderer {
     gl.uniform4f(prog.u.uvr, 0, 0, 1, 1);
     for (const { w, tex, e } of list) {
       if (!(w.alpha > 0)) continue;
-      const [x, y, wd, h] = w.full ? [0, 0, 1920, 1080] : [w.x, w.y, e.w, e.h];
+      const [x, y, wd, h] = w.full ? [0, 0, 1920, 1080] : [w.x, w.y, e.w * (w.sx ?? 1), e.h * (w.sy ?? 1)];
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.uniformMatrix3fv(prog.u.m, false, [wd, 0, 0, 0, h, 0, x + (w.dx || 0), y + (w.dy || 0), 1]);
       gl.uniform1f(prog.u.alpha, Math.min(1, w.alpha));
@@ -1832,7 +1832,7 @@ export class Renderer {
     // still shows this very frame. The window's pictures count with whether each has loaded.
     const menuK = this.menu ? menuBlurAlpha(this.menu.frame) : 0;
     const key = this.fade || (this.menu && !this.menu.ready) ? null
-      : `${window}|${menuK}|${this.uiGen || 0}|` + (this.windowPics || []).map((w) => `${w.path},${w.full},${w.x},${w.y},${w.alpha},${w.dx},${w.dy},${texId(this.ui.get(w.path)?.tex)}`).join(";");
+      : `${window}|${menuK}|${this.uiGen || 0}|` + (this.windowPics || []).map((w) => `${w.path},${w.full},${w.x},${w.y},${w.sx ?? 1},${w.sy ?? 1},${w.alpha},${w.dx},${w.dy},${texId(this.ui.get(w.path)?.tex)}`).join(";");
     const same = !!this.sceneSame && key !== null && key === this.presentKey;
     this.presentKey = key;
     this.presentSame = same;
