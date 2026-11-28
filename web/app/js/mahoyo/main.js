@@ -16,9 +16,11 @@ import { Preloader, movieUrl } from "../preload.js";
 import { store } from "./store.js";
 import { savesReplaced } from "./savedata.js";
 import { installStoryTouch } from "./touch.js";
+import { mountLauncher, touchHint } from "./launcher.js";
 
 const $ = (id) => document.getElementById(id);
-const stage = $("stage");
+const stage = $("stage"), launcher = $("mahoyo-launcher");
+const showTouchHint = touchHint(LANG);
 
 function fitStage() {
   const k = Math.min(innerWidth / 1920, innerHeight / 1080);
@@ -75,6 +77,7 @@ function onWait(on, pageEnd) {
   if (!on) { m.style.display = "none"; return; }
   const p = text.endOfTextPos();
   if (!p) return;
+  showTouchHint();
   m.style.left = `${Math.min(1840, p.x + 8)}px`;
   m.style.top = `${p.y - 44}px`;
   m.classList.toggle("page", !!pageEnd);
@@ -205,6 +208,7 @@ globalThis.appSuspend = () => {
 };
 // Android's Back: what the right button does (mahoyo/ui.js back, or the system menu over the story).
 globalThis.appBack = () => {
+  if (!launcher.hidden) { launcher.querySelector("dialog[open]")?.close("cancel"); return; }
   if (ui.open) { ui.back(); return; }
   if (moviesDone) { moviesDone(); return; }
   if (vm.running && !vm.locked && !ui.choosing) { setSkip(false); ui.system(); }
@@ -383,19 +387,25 @@ function loadJump(s) {
 
 // The "100%" save: a finished game's progress (every line read, every global flag the scripts raise) and the bookmarks and automatic saves
 // of the PC version's UserData (save100.json). Bookmarks already made here are kept; only empty slots are filled.
+function decorateBookmark(rec) {
+  if (rec.jump !== true || typeof rec.msg !== "string") return rec;
+  const note = rec.msg.replace(/\$(\d+)/g, (_, n) => vm.lineText(Number(n)) || "")
+    .replace(/@\w\d*/g, "").replace(/＆[^＆]*＆/g, "").trim();
+  return { ...rec, note, lang: LANG };
+}
+
 async function complete() {
   const data = await (await fetch("/assets/save100.json")).json();
   vm.read.fill(255);
   vm.saveRead();
   Object.assign(vm.globals, data.globals || {});
   vm.saveGlobals();
-  const note = (m) => (m || "").replace(/\$(\d+)/g, (_, n) => vm.lineText(Number(n)) || "").replace(/@\w\d*/g, "").replace(/＆[^＆]*＆/g, "").trim();
   for (const [n, rec] of Object.entries(data.slots || {})) {
     if (await store.get(`slot.${n}`)) continue;
-    await store.set(`slot.${n}`, { ...rec, note: note(rec.msg), lang: LANG });
+    await store.set(`slot.${n}`, decorateBookmark(rec));
   }
   const autos = (await store.get("autosaves")) || [];
-  if (!autos.length) await store.set("autosaves", (data.autosaves || []).map((r) => ({ ...r, auto: true, note: note(r.msg), lang: LANG })));
+  if (!autos.length) await store.set("autosaves", (data.autosaves || []).map((r) => ({ ...decorateBookmark(r), auto: true })));
 }
 
 async function toTitle(showTitle = true, { fromStory = false, fade = false } = {}) {
@@ -475,7 +485,7 @@ installStoryTouch({
   hide: hideText,
 });
 
-addEventListener("pointerdown", () => audio.start(), true);
+addEventListener("pointerdown", () => { if (launcher.hidden) audio.start(); }, true);
 stage.addEventListener("click", (e) => {
   audio.start();
   if (ui.open || choosing()) return;
@@ -532,6 +542,7 @@ function runAction(act, e = {}) {
 }
 const isFastKey = (e) => keys.byKey.get(keyName(e)) === "fast";
 addEventListener("keydown", (e) => {
+  if (!launcher.hidden) return;
   audio.start();
   if (isFastKey(e)) fastForwardKey(true);
   if (ui.open || choosing()) { ui.key(e); return; }
@@ -560,6 +571,7 @@ function padKey(btn, down = true) {
   if (PAD_STORY[btn]) runAction(PAD_STORY[btn]);
 }
 function pollGamepads(now) {
+  if (!launcher.hidden) return;
   const pads = navigator.getGamepads ? navigator.getGamepads() : [];
   const pressed = new Set();
   for (const pad of pads) {
@@ -591,7 +603,12 @@ function pollGamepads(now) {
     const i = Number.isNaN(Number(name)) ? vm.index.names.indexOf(name) : Number(name);
     if (q.has("pc")) { vm.skip = true; vm.forceSkip = true; vm.skipUntil = Number(q.get("pc")); }
     await startAt(i, q.get("label") || undefined);
-  } else ui.start();
+  } else {
+    mountLauncher(launcher, { keys, vm, stage, decorateBookmark, onPlay: () => {
+      audio.start();
+      return ui.ready.then(() => ui.begin());
+    } });
+  }
 })().catch((e) => {
   console.error(e);
   toast("Erro ao iniciar: " + e.message, 10000);

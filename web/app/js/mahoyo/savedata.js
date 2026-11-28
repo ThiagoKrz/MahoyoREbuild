@@ -85,6 +85,11 @@ export async function exportSaves(storage = globalThis.localStorage) {
 // ---- reading a file --------------------------------------------------------------------------------------------
 // What a file brings: { kind: "port" | "switch" | "pc", label, local?, saves }. Throws an Error whose message is for the player (in English: the
 // page looks it up, sitewords). files: one or more { name, bytes }; tables: { names, lines } (scripts/index.json names, msgindex.json).
+export function needsBookmarkIndex(files) {
+  if (files.length === 1 && looksJson(files[0].bytes)) return false;
+  return (files.length === 1 && files[0].bytes.length === SWITCH.size) || files.some((f) => isSud(f.bytes));
+}
+
 export function readFiles(files, tables) {
   if (files.length === 1 && looksJson(files[0].bytes)) return readPortFile(files[0].bytes);
   if (files.length === 1 && files[0].bytes.length === SWITCH.size) return readSwitch(files[0].bytes, tables);

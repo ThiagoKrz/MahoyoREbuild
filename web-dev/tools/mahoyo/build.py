@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """build.py [steps...] [--jobs N]: makes web/assets for the Mahoyo port from the game on this PC.
 
-Steps (all by default, in this order): switch, tables, scripts, text, images, ui, audio, clean.
+Steps (all by default, in this order): switch, tables, scripts, msgindex, text, images, ui, uiart, audio, voices, movies, case, sizes, layers, clean.
 Every step can run again; converted files that exist are kept.
 
 Sources (see paths below; override with the environment variables):
@@ -11,6 +11,7 @@ Sources (see paths below; override with the environment variables):
                   read with the keys in Ryujinx's prod.keys and the PT-BR repository's NSP reader.
 Output (not in git): web/assets/
   scripts/<name>.json, scripts/index.json   the decompiled scripts (chs.py)
+  msgindex.json      messages' positions for importing bookmarks
   images.json        picture -> [w, h]; faces.json expression -> body
   animations.json    motion tracks (STMA); effects.json colour presets (STEC); bgm.json music files and loops
   img/<name>.avif    pictures (as stored: the picture from the top left of the file)
@@ -36,6 +37,7 @@ sys.path.insert(0, TOOLS)
 
 from mahoyo import tables as T          # noqa: E402
 from mahoyo.chs import decompile        # noqa: E402
+from mahoyo.msgindex import main as step_msgindex  # noqa: E402
 from mahoyo.tsuki import convert        # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(HERE, "../../.."))
@@ -700,7 +702,7 @@ def step_clean():
             os.remove(q)
 
 
-STEPS = ["switch", "tables", "scripts", "text", "images", "ui", "uiart", "audio", "voices", "movies", "case", "sizes", "layers", "clean"]
+STEPS = ["switch", "tables", "scripts", "msgindex", "text", "images", "ui", "uiart", "audio", "voices", "movies", "case", "sizes", "layers", "clean"]
 
 
 def main():
