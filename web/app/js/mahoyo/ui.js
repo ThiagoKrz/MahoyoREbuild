@@ -443,8 +443,8 @@ export class MahoyoUI {
     const forced = new URLSearchParams(location.search).get("title");   // ?title=1 / ?title=2: one look, for testing
     const second = forced ? forced === "2" : !!this.env.cleared?.();
     return second
-      ? { bg: "title_bg2", logo: this.named("title_titlelogo_b"), row: 6, cursor: "titlecursor_b", intro: "title1st_b" }
-      : { bg: "title_bg1", logo: this.named("title_titlelogo"), row: 0, cursor: "titlecursor_a", intro: "title1st_w" };
+      ? { bg: "title_bg2", logo: this.named("title_titlelogo_b"), row: 6, cursor: "titlecursor_b", intro: "title1st_b", bgm: 42 }
+      : { bg: "title_bg1", logo: this.named("title_titlelogo"), row: 0, cursor: "titlecursor_a", intro: "title1st_w", bgm: 1 };
   }
   // The rows in title_menu's order (0 Start, 1 Search for bookmark, 2 Continue, 3 Config, 4 Extra, 5 Exit), one under the other in the
   // middle, 88 px apart as on the sheet; Continue (the newest automatic or quick save) is not available with none, and is focused first when
@@ -526,7 +526,7 @@ export class MahoyoUI {
     top.cleanup = stop;
     top.onKey = () => hurry();
     this.audio.start();
-    this.audio.playBGM(1, { "049": 1 });
+    this.audio.playBGM(look.bgm, { "049": 1 });
   }
 
   // ---- the system menu (menu_window, midasi_system, menu_btn) ------------------------------------------------------

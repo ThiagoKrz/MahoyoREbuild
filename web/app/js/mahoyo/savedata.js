@@ -19,7 +19,7 @@ import { store } from "./store.js";
 
 export const FILE_NAME = "mahoyo-saves.json";
 export const FORMAT = "MahoyoREbuild saves";
-export const PROGRESS = ["tsuki.globals", "tsuki.readBlocks", "tsuki.read", "tsuki.unlocks.v1"];
+export const PROGRESS = ["tsuki.globals", "tsuki.readBlocks", "tsuki.read", "tsuki.unlocks.v1", "mahoyo.extras.v1", "mahoyo.cleared", "mahoyo.speakers"];
 export const CONFIG = ["mahoyo.settings", "tsuki.volumes"];
 export const LOCAL = ["mahoyo.keys", "tsuki.voiceSamples", "tsuki.lang", "tsuki.english", "mahoyo.home.tab", "mahoyo.touch.hint", "mahoyo.imported"];
 export const SLOTS = 36;                            // nine pages of four (mahoyo/ui.js PAGES, PER_PAGE)

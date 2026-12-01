@@ -2,8 +2,7 @@
 """server.py [port]: the local web version. Listens on this machine only.
 
 Serves web/app and web/assets, with byte ranges for the movies. It needs nothing but Python's standard library and this folder:
-everything the game uses is in web/assets. Those files are not in the repository: web-dev/tools/fetch_assets.py brings them from the
-site, once (or web-dev/tools/convert_all.py makes them from a dump of the game).
+everything the game uses is in web/assets. Those files are not in the repository: web-dev/tools/mahoyo/build.py makes them from your copy of the game.
 """
 import http.server
 import mimetypes
@@ -18,7 +17,7 @@ APP = os.path.join(HERE, "app")
 ASSETS = os.path.join(HERE, "assets")
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
 for ext, kind in ((".avif", "image/avif"), (".webp", "image/webp"), (".ogg", "audio/ogg"), (".mp4", "video/mp4"), (".js", "text/javascript"),
-                  (".ttf", "font/ttf"), (".otf", "font/otf"), (".woff2", "font/woff2")):
+                  (".ttf", "font/ttf"), (".otf", "font/otf"), (".woff2", "font/woff2"), (".webmanifest", "application/manifest+json")):
     mimetypes.add_type(kind, ext)
 
 
@@ -111,7 +110,7 @@ class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
 if __name__ == "__main__":
     if not os.path.isfile(os.path.join(ASSETS, "text.json")):
         sys.exit("The game's files are not in web/assets (they are not part of the repository).\n"
-                 "Fetch them once from the site:  python3 web-dev/tools/fetch_assets.py")
+                 "Build them from your copy of the game:  python -X utf8 web-dev/tools/mahoyo/build.py")
     srv = Server(("127.0.0.1", PORT), Handler)
     print(f"http://localhost:{PORT}", flush=True)
     srv.serve_forever()

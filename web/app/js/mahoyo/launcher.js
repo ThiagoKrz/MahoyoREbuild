@@ -10,7 +10,7 @@ const SECTIONS = ["about", "saves", "language", "controls"];
 const SECTION_KEY = "mahoyo.launcher.section";
 const NOTICE_KEY = "mahoyo.launcher.notice";
 const TIP_KEY = "mahoyo.touch.hint";
-const NAMES = { pt: "Português", en: "English", ja: "日本語" };
+const NAMES = { pt: "Português", en: "English", ja: "日本語", zc: "简体中文", zt: "繁體中文" };
 const SOURCE = "https://github.com/ThiagoKrz/MahoyoREbuild";
 
 function element(tag, klass, text) {

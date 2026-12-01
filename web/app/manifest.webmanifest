@@ -1,0 +1,14 @@
+{
+  "name": "WITCH ON THE HOLY NIGHT — MahoyoREbuild",
+  "short_name": "Mahoyo",
+  "description": "WITCH ON THE HOLY NIGHT (Mahou Tsukai no Yoru) playable in the browser in PT-BR, EN, JA, 简体中文 and 繁體中文.",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

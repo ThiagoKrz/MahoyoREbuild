@@ -20,7 +20,7 @@ const TYPES = {
   html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
   json: "application/json", svg: "image/svg+xml", avif: "image/avif", webp: "image/webp", png: "image/png", jpg: "image/jpeg",
   ico: "image/x-icon", ogg: "audio/ogg", mp4: "video/mp4", otf: "font/otf", ttf: "font/ttf", woff: "font/woff", woff2: "font/woff2",
-  txt: "text/plain; charset=utf-8", pack: "application/octet-stream",
+  webmanifest: "application/manifest+json", txt: "text/plain; charset=utf-8", pack: "application/octet-stream",
 };
 const WHOLE = 4 << 20;
 
@@ -111,7 +111,7 @@ function createWindow() {
   const width = Math.max(640, Math.min(1600, Math.floor((area.width * 0.85) / 16) * 16, Math.floor((area.height * 0.85) / 9) * 16));
   win = new BrowserWindow({
     width, height: (width / 16) * 9, minWidth: 640, minHeight: 360, useContentSize: true, center: true,
-    title: "WITCH ON THE HOLY NIGHT — Mahoyo", backgroundColor: "#000000", show: false, autoHideMenuBar: true,
+    title: "WITCH ON THE HOLY NIGHT — Mahoyo", icon: path.join(__dirname, "build", "icon.png"), backgroundColor: "#000000", show: false, autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false, preload: path.join(__dirname, "preload.js"),
       devTools: !app.isPackaged || process.argv.includes("--devtools") },
   });
