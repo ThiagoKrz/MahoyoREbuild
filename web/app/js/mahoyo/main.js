@@ -6,7 +6,7 @@ import { Renderer } from "../renderer.js";
 import { Audio } from "../audio.js";
 import { TextBox } from "../textbox.js";
 import { markSaved } from "../vm.js";
-import { MahoyoVM } from "./vm.js";
+import { MahoyoVM, isPostClear } from "./vm.js";
 import { MahoyoUI, QUICK_ZONE } from "./ui.js";
 import { trackUnlocks } from "./unlocks.js";
 import { KeyMap, keyName } from "../keys.js";
@@ -121,6 +121,11 @@ function playMovie(name, opts = {}) {
 // ---- the script machine ---------------------------------------------------------------------------------------
 const vm = new MahoyoVM({
   gfx, audio, text, onWait, playMovie, toast,
+  langId: ORIG ? 0 : 1,
+  onUnlock: (kind, val) => {
+    if (kind === "cg") vm.extras?.image(val);
+    else if (kind === "rdst" && isPostClear(vm.rdstSeen)) markCleared();
+  },
   onChoice: (list) => ui.choices(list),
   onTeaTime: (id) => openTeaTime({ ui, id }),
   onWikSelect: (count) => openWikSuspectSelect({ ui, count }),
@@ -464,6 +469,11 @@ async function toTitle(showTitle = true, { fromStory = false, fade = false } = {
 
 const keys = new KeyMap(globalThis.localStorage, "mahoyo.keys");
 const ui = new MahoyoUI({ vm, gfx, audio, text, keys, stage });
+const _playVoice = audio.playVoice.bind(audio);
+audio.playVoice = (name, ...rest) => {
+  if (name) ui.markSpeakerSeen(name);
+  return _playVoice(name, ...rest);
+};
 ui.env = {
   newGame, loadSave, makeSave, toTitle, toast, settings: () => settings, setSetting, autosave, startAt, complete, cleared,
   resetSettings: () => { settings = { ...DEFAULTS }; for (const [k, v] of Object.entries(settings)) setSetting(k, v); audio.resetVolumes(); },
